@@ -44,7 +44,7 @@ const nearestDMC = l => { let best = null, bd = 1e9; for (const c of PAL) { cons
 const luma = rgb => rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
 
 /* ---------- estado ---------- */
-let img = null, pat = null, mode = 'both', zoom = 16;
+let img = null, pat = null, base = null, removed = new Set(), mode = 'both', zoom = 16;
 const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '0', dither: false, clean: true };
 try { Object.assign(S, JSON.parse(localStorage.getItem('pontocruz') || '{}')); } catch (e) {}
 const inputs = ['fabric', 'sizeMode', 'sizeVal', 'colors', 'strands', 'bgTol', 'dither', 'clean'];
@@ -74,7 +74,7 @@ syncLabels();
 function load(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const url = URL.createObjectURL(file), im = new Image();
-  im.onload = () => { img = im; $('thumb').src = url; $('drop').classList.add('has'); run(); };
+  im.onload = () => { img = im; removed.clear(); $('thumb').src = url; $('drop').classList.add('has'); run(); };
   im.src = url;
 }
 $('file').addEventListener('change', e => load(e.target.files[0]));
@@ -165,10 +165,21 @@ function run() {
     for (const c of cen) { const d = nearestDMC(c); if (!seen.has(d.code)) { seen.add(d.code); pal.push(d); } }
   }
 
+  base = { W, H, n, L, R, Gc, B, bg, pal, count };
+  const full = assign(pal), cnt = new Array(pal.length).fill(0);
+  for (let c = 0; c < n; c++) if (full[c] >= 0) cnt[full[c]]++;
+  base.full = full; base.cnt = cnt; base.sym = {};
+  pal.map((p, j) => j).sort((a, b) => cnt[b] - cnt[a]).forEach((j, i) => base.sym[pal[j].code] = SYMS[i % SYMS.length]);
+  build();
+}
+
+// atribui cada ponto à cor mais próxima de uma lista de cores DMC
+function assign(list) {
+  const { W, H, n, L, R, Gc, B, bg } = base;
   // atribuir cada ponto a uma cor DMC escolhida
-  const lab2 = pal.map(p => p.lab), out = new Int16Array(n).fill(-1);
+  const lab2 = list.map(p => p.lab), out = new Int16Array(n).fill(-1);
   const near = l => { let bi = 0, bd = 1e9; for (let j = 0; j < lab2.length; j++) { const d = de2000(l, lab2[j]); if (d < bd) { bd = d; bi = j; } } return bi; };
-  if ($('dither').checked && pal.length) {
+  if ($('dither').checked && list.length) {
     const E = L.map(p => p.slice());
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const c = y * W + x; if (bg[c]) continue;
@@ -177,7 +188,7 @@ function run() {
       const spread = (dx, dy, w) => { const xx = x + dx, yy = y + dy; if (xx < 0 || xx >= W || yy >= H) return; const t = yy * W + xx; if (bg[t]) return; for (let i = 0; i < 3; i++) E[t][i] += e[i] * w * 0.75; };
       spread(1, 0, 7 / 16); spread(-1, 1, 3 / 16); spread(0, 1, 5 / 16); spread(1, 1, 1 / 16);
     }
-  } else if (pal.length) {
+  } else if (list.length) {
     const cache = new Map();
     for (let c = 0; c < n; c++) {
       if (bg[c]) continue;
@@ -202,14 +213,31 @@ function run() {
     }
   }
 
-  // ordenar por quantidade e dar símbolos
-  const cnt = new Array(pal.length).fill(0);
-  for (let c = 0; c < n; c++) if (out[c] >= 0) cnt[out[c]]++;
-  const order = pal.map((p, j) => j).filter(j => cnt[j]).sort((a, b) => cnt[b] - cnt[a]);
-  const remap = new Int16Array(pal.length).fill(-1); order.forEach((j, i) => remap[j] = i);
-  const grid = new Int16Array(n); for (let c = 0; c < n; c++) grid[c] = out[c] < 0 ? -1 : remap[out[c]];
-  const colors = order.map((j, i) => ({ ...pal[j], count: cnt[j], sym: SYMS[i % SYMS.length], dark: luma(pal[j].rgb) < 120 }));
-  pat = { W, H, grid, colors, count, strands: +$('strands').value };
+  return out;
+}
+
+// monta o padrão com as cores que o utilizador manteve
+function build() {
+  const { W, H, n, pal, full, cnt, count } = base;
+  const kept = pal.filter((p, j) => cnt[j] && !removed.has(p.code));
+  const out = kept.length === pal.filter((p, j) => cnt[j]).length ? null : assign(kept);
+  const idxOf = new Map(kept.map((p, j) => [p.code, j]));
+  const cell = c => out ? out[c] : (full[c] < 0 ? -1 : idxOf.get(pal[full[c]].code));
+  const kc = new Array(kept.length).fill(0), g0 = new Int16Array(n);
+  for (let c = 0; c < n; c++) { g0[c] = cell(c); if (g0[c] >= 0) kc[g0[c]]++; }
+  const order = kept.map((p, j) => j).filter(j => kc[j]).sort((a, b) => kc[b] - kc[a]);
+  const remap = new Int16Array(kept.length).fill(-1); order.forEach((j, i) => remap[j] = i);
+  const grid = new Int16Array(n); for (let c = 0; c < n; c++) grid[c] = g0[c] < 0 ? -1 : remap[g0[c]];
+  const mk = (p, k) => ({ ...p, count: k, sym: base.sym[p.code], dark: luma(p.rgb) < 120 });
+  const colors = order.map(j => mk(kept[j], kc[j]));
+  // para cada cor removida, a cor que mais recebeu os seus pontos
+  const removedList = pal.map((p, j) => j).filter(j => cnt[j] && removed.has(pal[j].code)).map(j => {
+    const t = new Map();
+    for (let c = 0; c < n; c++) if (full[c] === j && g0[c] >= 0) t.set(g0[c], (t.get(g0[c]) || 0) + 1);
+    const best = [...t].sort((a, b) => b[1] - a[1])[0];
+    return { ...mk(pal[j], cnt[j]), to: best ? kept[best[0]] : null };
+  });
+  pat = { W, H, grid, colors, removedList, count, strands: +$('strands').value };
   render();
 }
 
@@ -232,8 +260,14 @@ function render() {
     [colors.length, 'cores DMC'], [fmt(total), 'pontos a bordar'],
     [colors.reduce((s, c) => s + skeins(c.count), 0), 'meadas (estimativa)']
   ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
-  $('legend').innerHTML = '<tr><th></th><th>DMC</th><th>Nome</th><th>Pontos</th><th>Meadas</th></tr>' + colors.map(c =>
-    `<tr><td><span class="sw" style="background:${c.hex};color:${c.dark ? '#fff' : '#111'}">${esc(c.sym)}</span></td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td><td class="n">${fmt(c.count)}</td><td class="n">${skeins(c.count)}</td></tr>`).join('');
+  const one = colors.length <= 1;
+  const sw = c => `<span class="sw" style="background:${c.hex};color:${c.dark ? '#fff' : '#111'}">${esc(c.sym)}</span>`;
+  $('legend').innerHTML = '<tr><th>Manter</th><th></th><th>DMC</th><th>Nome</th><th>Pontos</th><th>Meadas</th></tr>' + colors.map(c =>
+    `<tr><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" checked ${one ? 'disabled' : ''} aria-label="Manter DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td><td class="n">${fmt(c.count)}</td><td class="n">${skeins(c.count)}</td></tr>`).join('') +
+    pat.removedList.map(c =>
+    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="Repor DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.to ? `→ substituída por <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : 'removida'}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td></tr>`).join('');
+  $('resetBtn').hidden = !pat.removedList.length;
+  $('resetBtn').textContent = `Repor todas as cores (${pat.removedList.length} removida${pat.removedList.length > 1 ? 's' : ''})`;
   drawPreview(); drawChart();
   $('result').hidden = false;
 }
@@ -311,6 +345,12 @@ $('pngBtn').addEventListener('click', () => {
   paintChart(cv, Math.max(8, Math.min(24, Math.floor(Math.sqrt(15e6 / (W * H))))), 0, 0, W, H);
   cv.toBlob(b => download(b, 'grafico-ponto-cruz.png'));
 });
+$('legend').addEventListener('change', e => {
+  const b = e.target.closest('.keep'); if (!b || !base) return;
+  if (b.checked) removed.delete(b.dataset.code); else removed.add(b.dataset.code);
+  build();
+});
+$('resetBtn').addEventListener('click', () => { removed.clear(); if (base) build(); });
 $('csvBtn').addEventListener('click', () => {
   const rows = [['Símbolo', 'DMC', 'Nome', 'Hex', 'Pontos', 'Meadas']].concat(pat.colors.map(c => [c.sym, c.code, c.name, c.hex, c.count, skeins(c.count)]));
   download(new Blob(['\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')], { type: 'text/csv' }), 'legenda-ponto-cruz.csv');

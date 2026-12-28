@@ -49,6 +49,10 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-
 th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted)}
 td.n{text-align:right}
 .sw{display:inline-block;width:26px;height:26px;border:1px solid #888;border-radius:4px;text-align:center;line-height:24px;font-size:15px;font-weight:600}
+.note{color:var(--muted);font-size:14px;margin:-4px 0 10px}
+.keep{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;margin:0}
+tr.off td{color:var(--muted)}tr.off .sw{opacity:.45}tr.off small{color:var(--ink)}
+td small{font-size:13px;white-space:normal}
 .buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 
 .chartbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 10px}
@@ -76,4 +80,5 @@ td.n{text-align:right}
   #print h3{font:600 14px Figtree,sans-serif;margin:0 0 6px}
   #print table{font-size:11px}
   #print td,#print th{padding:3px 6px;position:static}
+  #print .keep,#print tr.off{display:none}
 }

@@ -75,6 +75,10 @@ inputs.forEach(k => $(k).addEventListener('input', () => {
   clearTimeout(timer); timer = setTimeout(run, 250);
 }));
 syncLabels();
+['price', 'extra'].forEach(k => {
+  if (S[k] !== undefined) $(k).value = S[k];
+  $(k).addEventListener('input', () => { S[k] = $(k).value; try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (e) {} if (pat) render(); });
+});
 
 /* ---------- carregar imagem e recorte ---------- */
 // src: imagem (já rodada) num canvas; crop: retângulo normalizado 0–1
@@ -491,29 +495,38 @@ function build() {
 
 /* ---------- saída ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function skeins(stitches) {
-  const s = 2.54 / pat.count;                       // lado do ponto em cm
-  const perStitch = s * (2 * Math.SQRT2 + 2) * 1.25; // 2 diagonais + passagem por trás + desperdício
-  const perSkein = 800 * 6 / pat.strands;            // meada de 8 m com 6 fios
-  return Math.max(1, Math.ceil(stitches * perStitch / perSkein));
+// metros de meada (6 fios) para um número de pontos
+function meters(stitches) {
+  const side = 2.54 / pat.count;                         // lado do ponto em cm
+  const perStitch = side * (2 * Math.SQRT2 + 2) * 1.25;  // 2 diagonais + passagem por trás + desperdício
+  return stitches * perStitch * pat.strands / 6 / 100;
 }
+const skeins = stitches => Math.max(1, Math.ceil(meters(stitches) / 8)); // meada DMC: 8 m
+const price = () => Math.max(0, parseFloat(String($('price').value).replace(',', '.')) || 0);
+const extra = () => Math.max(0, parseFloat(String($('extra').value).replace(',', '.')) || 0);
+const eur = v => v.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
 const fmt = n => n.toLocaleString('pt-PT');
 
 function render() {
   const { W, H, colors, count } = pat;
   const total = colors.reduce((s, c) => s + c.count, 0);
   const cm = v => (v * 2.54 / count).toLocaleString('pt-PT', { maximumFractionDigits: 1 });
+  const nSk = colors.reduce((s, c) => s + skeins(c.count), 0);
+  const m1 = v => v.toLocaleString('pt-PT', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   $('summary').innerHTML = [
     [`${W} × ${H}`, 'pontos'], [`${cm(W)} × ${cm(H)} cm`, 'tamanho bordado'],
     [colors.length, 'cores DMC'], [fmt(total), 'pontos a bordar'],
-    [colors.reduce((s, c) => s + skeins(c.count), 0), 'meadas (estimativa)']
+    [nSk, 'meadas a comprar'], [eur(nSk * price() + extra()), 'custo estimado']
   ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
   const one = colors.length <= 1;
   const sw = c => `<span class="sw" style="background:${c.hex};color:${c.dark ? '#fff' : '#111'}">${esc(c.sym)}</span>`;
-  $('legend').innerHTML = '<tr><th>Manter</th><th></th><th>DMC</th><th>Nome</th><th>Pontos</th><th>Meadas</th></tr>' + colors.map(c =>
-    `<tr><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" checked ${one ? 'disabled' : ''} aria-label="Manter DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td><td class="n">${fmt(c.count)}</td><td class="n">${skeins(c.count)}</td></tr>`).join('') +
+  $('legend').innerHTML = '<thead><tr><th>Manter</th><th></th><th>DMC</th><th>Nome</th><th>Pontos</th><th>Meada (m)</th><th>Comprar</th><th>Custo</th></tr></thead><tbody>' + colors.map(c =>
+    `<tr><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" checked ${one ? 'disabled' : ''} aria-label="Manter DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td><td class="n">${fmt(c.count)}</td><td class="n">${m1(meters(c.count))}</td><td class="n"><b>${skeins(c.count)}</b></td><td class="n">${eur(skeins(c.count) * price())}</td></tr>`).join('') +
     pat.removedList.map(c =>
-    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="Repor DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.to ? `→ substituída por <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : 'removida'}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td></tr>`).join('');
+    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="Repor DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.to ? `→ substituída por <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : 'removida'}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td></td><td></td><td colspan="2"><b>Linhas</b></td><td class="n">${fmt(total)}</td><td class="n">${m1(colors.reduce((s, c) => s + meters(c.count), 0))}</td><td class="n"><b>${nSk}</b></td><td class="n">${eur(nSk * price())}</td></tr>` +
+    (extra() ? `<tr><td></td><td></td><td colspan="5">Outros custos</td><td class="n">${eur(extra())}</td></tr>` : '') +
+    `<tr class="total"><td></td><td></td><td colspan="5"><b>Total do projeto</b></td><td class="n"><b>${eur(nSk * price() + extra())}</b></td></tr></tfoot>`;
   $('resetBtn').hidden = !pat.removedList.length;
   $('resetBtn').textContent = `Repor todas as cores (${pat.removedList.length} removida${pat.removedList.length > 1 ? 's' : ''})`;
   drawPreview(); drawChart();
@@ -635,7 +648,13 @@ $('legend').addEventListener('change', e => {
 });
 $('resetBtn').addEventListener('click', () => { removed.clear(); if (base) build(); });
 $('csvBtn').addEventListener('click', () => {
-  const rows = [['Símbolo', 'DMC', 'Nome', 'Hex', 'Pontos', 'Meadas']].concat(pat.colors.map(c => [c.sym, c.code, c.name, c.hex, c.count, skeins(c.count)]));
+  const p = price(), num = v => v.toLocaleString('pt-PT', { maximumFractionDigits: 2 });
+  const rows = [['Símbolo', 'DMC', 'Nome', 'Hex', 'Pontos', 'Meada (m)', 'Meadas a comprar', 'Custo (€)']]
+    .concat(pat.colors.map(c => [c.sym, c.code, c.name, c.hex, c.count, num(meters(c.count)), skeins(c.count), num(skeins(c.count) * p)]));
+  const nSk = pat.colors.reduce((s, c) => s + skeins(c.count), 0);
+  rows.push(['', '', 'Linhas', '', '', '', nSk, num(nSk * p)]);
+  if (extra()) rows.push(['', '', 'Outros custos', '', '', '', '', num(extra())]);
+  rows.push(['', '', 'Total do projeto', '', '', '', '', num(nSk * p + extra())]);
   download(new Blob(['\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')], { type: 'text/csv' }), 'legenda-ponto-cruz.csv');
 });
 

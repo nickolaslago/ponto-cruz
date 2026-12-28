@@ -74,7 +74,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .summary b{font-size:28px;line-height:1.1}
 .summary span{color:var(--muted);font-size:14px}
 
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+.cols{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:20px}
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
 .preview,.legend{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .preview canvas{width:100%;height:auto;display:block;border-radius:6px;image-rendering:pixelated}
@@ -83,6 +83,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted)}
 td.n{text-align:right}
+tfoot td{border-bottom:0;padding-top:8px;position:sticky;background:var(--card)}tfoot tr:last-child td{bottom:0}
+#legend td:nth-child(4){white-space:normal;min-width:120px}
+#legend th,#legend td{padding:6px 6px}tfoot tr:first-child td{border-top:2px solid var(--line)}tr.total td{font-size:16px;border-top:1px solid var(--line)}
 .sw{display:inline-block;width:26px;height:26px;border:1px solid #888;border-radius:4px;text-align:center;line-height:24px;font-size:15px;font-weight:600}
 .note{color:var(--muted);font-size:14px;margin:-4px 0 10px}
 .keep{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;margin:0}
@@ -117,3 +120,4 @@ td small{font-size:13px;white-space:normal}
   #print td,#print th{padding:3px 6px;position:static}
   #print .keep,#print tr.off{display:none}
 }
+#legend th:nth-child(n+5){text-align:right}

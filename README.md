@@ -13,7 +13,8 @@ Tudo corre no navegador: a imagem nunca é enviada para nenhum servidor.
 - Pincel para marcar pontos como "não bordar" ou "bordar" diretamente no gráfico, com desfazer
 - Remover cores pela legenda (os pontos passam para a cor mais próxima)
 - Pontilhado opcional para fotos e limpeza de pontos soltos
-- Legenda com símbolo, código DMC, nome, número de pontos e estimativa de meadas
+- Legenda com símbolo, código DMC, nome, pontos, metros de linha, meadas a comprar e custo
+- Preço por meada e outros custos (tecido, agulhas…) para calcular o custo do projeto
 - Gráfico a cores, só símbolos ou só cores, com linhas a cada 10 pontos e marcas do centro
 - Exporta PNG do gráfico, CSV da legenda e imprime/guarda em PDF dividido em páginas A4
 

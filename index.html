@@ -70,9 +70,19 @@
         </select>
       </div>
       <div class="field">
-        <label for="bgTol">Fundo sem bordar: <output id="bgOut">desligado</output></label>
-        <input type="range" id="bgTol" min="0" max="40" value="0">
-        <small>Remove a cor dos cantos da imagem (e áreas transparentes).</small>
+        <label for="bgMode">Fundo sem bordar</label>
+        <select id="bgMode">
+          <option value="off">Desligado</option>
+          <option value="auto">Automático (cores da borda)</option>
+          <option value="picked">Cores escolhidas (conta-gotas)</option>
+        </select>
+        <small id="bgHint">Áreas transparentes ficam sempre sem bordar.</small>
+      </div>
+      <div class="field bgopt">
+        <label for="bgTol">Sensibilidade: <output id="bgOut">12</output></label>
+        <input type="range" id="bgTol" min="2" max="40" value="12">
+        <label class="check"><input type="checkbox" id="bgGlobal"> Remover também dentro da figura</label>
+        <label class="check"><input type="checkbox" id="bgSmooth" checked> Suavizar contorno e tirar ilhas</label>
       </div>
       <label class="check"><input type="checkbox" id="dither"> Pontilhado (bom para fotos)</label>
       <label class="check"><input type="checkbox" id="clean" checked> Limpar pontos soltos</label>
@@ -112,6 +122,20 @@
       <button id="pngBtn">Baixar gráfico (PNG)</button>
       <button id="printBtn" class="primary">Imprimir / PDF</button>
     </div>
+    <div class="editbar">
+      <span class="lbl">Pincel</span>
+      <div class="seg" role="group" aria-label="Ferramenta">
+        <button data-tool="none" class="on">Desligado</button>
+        <button data-tool="erase">Não bordar</button>
+        <button data-tool="restore">Bordar</button>
+      </div>
+      <select id="brush" aria-label="Tamanho do pincel">
+        <option value="1">1 ponto</option><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="5">5 × 5</option>
+      </select>
+      <button id="undoBtn" disabled>Desfazer</button>
+      <button id="clearEdits" disabled>Limpar edições</button>
+      <span class="note" id="editNote"></span>
+    </div>
     <div class="chartwrap"><canvas id="chart"></canvas></div>
     <p class="hint">Linhas grossas a cada 10 pontos. As setas vermelhas marcam o centro, onde é melhor começar.</p>
   </section>
@@ -138,6 +162,12 @@
       <div class="field">
         <span class="lbl">Forma</span>
         <div class="chips"><button data-s="rect">Retângulo</button><button data-s="circle">Círculo / oval</button></div>
+      </div>
+      <div class="field">
+        <span class="lbl">Fundo</span>
+        <div class="chips"><button id="pickBtn" aria-pressed="false">Conta-gotas</button><button id="pickClear">Limpar cores</button></div>
+        <div class="samples" id="samples"></div>
+        <small class="note" id="pickHint">Ative o conta-gotas e clique nas zonas do fundo. Pode escolher várias cores.</small>
       </div>
       <div class="chips"><button id="rotBtn">Rodar 90°</button><button id="fullBtn">Imagem inteira</button></div>
       <p class="note" id="cropInfo"></p>

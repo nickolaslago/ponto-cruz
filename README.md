@@ -8,7 +8,11 @@ Tudo corre no navegador: a imagem nunca é enviada para nenhum servidor.
 - Recebe uma imagem (escolher, arrastar ou colar com Ctrl+V)
 - Tamanho em cm ou em pontos, para Aida 11/14/16/18/20 ou linho 28/32
 - Reduz a imagem a um máximo de 2 a 40 cores e associa cada uma à linha DMC mais próxima (CIEDE2000, 489 cores)
-- Remove o fundo (cor dos cantos ou transparência), pontilhado opcional para fotos e limpeza de pontos soltos
+- Editor de imagem: recorte com proporções fixas ou livre, forma retangular ou circular/oval, rodar 90°
+- Fundo sem bordar automático (cores da borda, aceita gradientes e sombras) ou por conta-gotas, com suavização do contorno
+- Pincel para marcar pontos como "não bordar" ou "bordar" diretamente no gráfico, com desfazer
+- Remover cores pela legenda (os pontos passam para a cor mais próxima)
+- Pontilhado opcional para fotos e limpeza de pontos soltos
 - Legenda com símbolo, código DMC, nome, número de pontos e estimativa de meadas
 - Gráfico a cores, só símbolos ou só cores, com linhas a cada 10 pontos e marcas do centro
 - Exporta PNG do gráfico, CSV da legenda e imprime/guarda em PDF dividido em páginas A4

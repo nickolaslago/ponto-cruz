@@ -44,17 +44,23 @@ const nearestDMC = l => { let best = null, bd = 1e9; for (const c of PAL) { cons
 const luma = rgb => rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
 
 /* ---------- estado ---------- */
+let edits = { key: '', arr: null, undo: [] }, tool = 'none';
 let img = null, pat = null, base = null, removed = new Set(), mode = 'both', zoom = 16;
-const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '0', dither: false, clean: true };
+const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '12', bgMode: 'off', bgGlobal: false, bgSmooth: true, dither: false, clean: true };
 try { Object.assign(S, JSON.parse(localStorage.getItem('pontocruz') || '{}')); } catch (e) {}
-const inputs = ['fabric', 'sizeMode', 'sizeVal', 'colors', 'strands', 'bgTol', 'dither', 'clean'];
+if (+S.bgTol < 2) S.bgTol = '12';
+const inputs = ['fabric', 'sizeMode', 'sizeVal', 'colors', 'strands', 'bgMode', 'bgTol', 'bgGlobal', 'bgSmooth', 'dither', 'clean'];
 inputs.forEach(k => { const e = $(k); if (e.type === 'checkbox') e.checked = !!S[k]; else e.value = S[k]; });
 const fabricCount = () => parseInt($('fabric').value, 10);
 
 function syncLabels() {
   $('colorsOut').textContent = $('colors').value;
-  const t = +$('bgTol').value;
-  $('bgOut').textContent = t ? 'tolerância ' + t : 'desligado';
+  $('bgOut').textContent = $('bgTol').value;
+  const m = $('bgMode').value;
+  document.querySelector('.bgopt').classList.toggle('off', m === 'off');
+  $('bgHint').textContent = m === 'picked'
+    ? (samples.length ? `${samples.length} cor${samples.length > 1 ? 'es' : ''} escolhida${samples.length > 1 ? 's' : ''}. Mude-as em Editar imagem.` : 'Ainda sem cores: abra Editar imagem e use o conta-gotas.')
+    : m === 'auto' ? 'Usa as cores da borda do recorte.' : 'Áreas transparentes ficam sempre sem bordar.';
   $('sizeLabel').textContent = $('sizeMode').value === 'cm' ? 'Largura (cm)' : 'Largura (pontos)';
 }
 $('sizeMode').addEventListener('change', () => {
@@ -72,6 +78,7 @@ syncLabels();
 
 /* ---------- carregar imagem e recorte ---------- */
 // src: imagem (já rodada) num canvas; crop: retângulo normalizado 0–1
+let samples = [], imgId = 0, picking = false;
 let src = null, rot = 0, crop = { x: 0, y: 0, w: 1, h: 1 }, ratio = 'free', shape = 'rect';
 const RATIOS = { free: null, '1:1': 1, '4:3': 4 / 3, '3:4': 3 / 4, '3:2': 3 / 2, '2:3': 2 / 3, '16:9': 16 / 9, '9:16': 9 / 16 };
 
@@ -109,7 +116,7 @@ function load(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => {
-    img = im; removed.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 };
+    img = im; removed.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 }; samples = []; imgId++; drawSamples(); syncLabels();
     $('drop').classList.add('has'); $('imgReady').hidden = false;
     makeSrc(); fitRatio(); drawThumb(); run();
   };
@@ -123,8 +130,31 @@ document.querySelectorAll('[data-s]').forEach(e => e.addEventListener('click', (
   if (shape === 'circle' && ratio === 'free') ratio = '1:1';
   fitRatio();
 }));
-$('rotBtn').addEventListener('click', () => { if (!img) return; rot = (rot + 1) % 4; crop = { x: 0, y: 0, w: 1, h: 1 }; makeSrc(); fitRatio(); });
+$('rotBtn').addEventListener('click', () => { if (!img) return; rot = (rot + 1) % 4; samples = []; drawSamples(); crop = { x: 0, y: 0, w: 1, h: 1 }; makeSrc(); fitRatio(); });
 $('fullBtn').addEventListener('click', () => { if (!img) return; crop = { x: 0, y: 0, w: 1, h: 1 }; fitRatio(); });
+
+// conta-gotas: média de uma zona pequena da imagem
+function pickAt(nx, ny) {
+  if (nx < 0 || ny < 0 || nx > 1 || ny > 1) return;
+  const g = src.getContext('2d', { willReadFrequently: true }), rad = Math.max(2, Math.round(Math.min(src.width, src.height) / 200));
+  const x0 = Math.max(0, Math.round(nx * src.width) - rad), y0 = Math.max(0, Math.round(ny * src.height) - rad);
+  const d = g.getImageData(x0, y0, Math.min(rad * 2 + 1, src.width - x0), Math.min(rad * 2 + 1, src.height - y0)).data;
+  let r = 0, gg = 0, b = 0, a = 0;
+  for (let i = 0; i < d.length; i += 4) { const al = d[i + 3]; r += d[i] * al; gg += d[i + 1] * al; b += d[i + 2] * al; a += al; }
+  if (!a) return;
+  const rgb = [r / a, gg / a, b / a].map(Math.round);
+  samples.push({ x: nx, y: ny, lab: lab(...rgb), hex: '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('') });
+  drawSamples();
+}
+function drawSamples() {
+  $('samples').innerHTML = samples.map((p, i) => `<button data-del="${i}" aria-label="Tirar esta cor"><i style="background:${p.hex}"></i>×</button>`).join('');
+  document.querySelectorAll('#stage .dot').forEach(d => d.remove());
+  for (const p of samples) { const d = document.createElement('span'); d.className = 'dot'; d.style.left = p.x * 100 + '%'; d.style.top = p.y * 100 + '%'; d.style.background = p.hex; $('stage').append(d); }
+}
+$('samples').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) { samples.splice(+b.dataset.del, 1); drawSamples(); } });
+$('pickClear').addEventListener('click', () => { samples = []; drawSamples(); });
+function setPicking(on) { picking = on; $('pickBtn').classList.toggle('on', on); $('pickBtn').setAttribute('aria-pressed', on); $('stage').classList.toggle('picking', on); }
+$('pickBtn').addEventListener('click', () => setPicking(!picking));
 
 // miniatura do recorte no painel
 function drawThumb() {
@@ -141,20 +171,24 @@ function drawThumb() {
 // janela de edição: as alterações só valem ao clicar em Aplicar
 let snap = null;
 $('editBtn').addEventListener('click', () => {
-  snap = { crop: { ...crop }, ratio, shape, rot };
-  $('editor').showModal(); drawCrop();
+  snap = { crop: { ...crop }, ratio, shape, rot, samples: samples.slice() };
+  $('editor').showModal(); setPicking(false); drawCrop(); drawSamples();
 });
 function cancelEdit() {
   if (snap) {
     const rotChanged = snap.rot !== rot;
-    ({ ratio, shape, rot } = snap); crop = { ...snap.crop };
+    ({ ratio, shape, rot } = snap); crop = { ...snap.crop }; samples = snap.samples;
     if (rotChanged) makeSrc();
-    snap = null; drawCrop();
+    snap = null; drawCrop(); drawSamples();
   }
 }
 $('edCancel').addEventListener('click', () => { cancelEdit(); $('editor').close(); });
 $('editor').addEventListener('cancel', cancelEdit);
-$('edApply').addEventListener('click', () => { snap = null; $('editor').close(); drawThumb(); run(); });
+$('edApply').addEventListener('click', () => {
+  const added = snap && samples.length && JSON.stringify(samples) !== JSON.stringify(snap.samples);
+  if (added) { $('bgMode').value = 'picked'; S.bgMode = 'picked'; try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (e) {} }
+  snap = null; setPicking(false); $('editor').close(); drawThumb(); syncLabels(); run();
+});
 
 // arrastar e redimensionar o recorte
 {
@@ -163,6 +197,7 @@ $('edApply').addEventListener('click', () => { snap = null; $('editor').close();
   stage.addEventListener('pointerdown', e => {
     if (!src) return;
     const r = stage.getBoundingClientRect();
+    if (picking) { e.preventDefault(); pickAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); return; }
     const handle = e.target.dataset.h;
     if (!handle && !e.target.closest('#cropBox')) return;
     e.preventDefault(); stage.setPointerCapture(e.pointerId);
@@ -207,6 +242,58 @@ addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])][0
 /* ---------- processamento ---------- */
 function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
+// k-means simples em Lab; devolve centros com a sua fração dos pontos
+function kmeans(pts, K, iters = 10) {
+  if (!pts.length) return [];
+  const rnd = rng(3), cen = [pts[Math.floor(rnd() * pts.length)].slice()];
+  while (cen.length < Math.min(K, pts.length)) {
+    let best = 0, bd = -1;
+    for (let i = 0; i < pts.length; i++) { const d = Math.min(...cen.map(q => d76(pts[i], q))); if (d > bd) { bd = d; best = i; } }
+    if (bd <= 1) break; cen.push(pts[best].slice());
+  }
+  let cnt = [];
+  for (let it = 0; it < iters; it++) {
+    const acc = cen.map(() => [0, 0, 0, 0]);
+    for (const p of pts) { let bi = 0, bd = 1e9; cen.forEach((q, j) => { const d = d76(p, q); if (d < bd) { bd = d; bi = j; } }); const a = acc[bi]; a[0] += p[0]; a[1] += p[1]; a[2] += p[2]; a[3]++; }
+    cen.forEach((q, j) => { const a = acc[j]; if (a[3]) { q[0] = a[0] / a[3]; q[1] = a[1] / a[3]; q[2] = a[2] / a[3]; } });
+    cnt = acc.map(a => a[3]);
+  }
+  return cen.map((c, j) => ({ c, share: cnt[j] / pts.length }));
+}
+
+// limpa a máscara do fundo: alisa o contorno e tira ilhas pequenas
+function smoothBg(bg, W, H) {
+  const n = W * H;
+  for (let pass = 0; pass < 2; pass++) {
+    const copy = bg.slice();
+    const chg = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = y * W + x; if (copy[c] === 1) continue;
+      let k = 0, m = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        m++; if (copy[yy * W + xx]) k++;
+      }
+      if (!copy[c] && k >= m - 1 && m >= 3) chg.push([c, 2]);   // ponto quase rodeado de fundo
+      else if (copy[c] === 2 && k <= 1) chg.push([c, 0]);       // buraco de fundo dentro da figura
+    }
+    for (const [c, v] of chg) bg[c] = v;
+  }
+  // ilhas: grupos de pontos a bordar muito pequenos
+  const seen = new Uint8Array(n), minSize = Math.max(3, Math.round(n * 0.002));
+  for (let s = 0; s < n; s++) {
+    if (bg[s] || seen[s]) continue;
+    const comp = [s], st = [s]; seen[s] = 1;
+    while (st.length) {
+      const c = st.pop(), x = c % W, y = (c - x) / W;
+      for (const t of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, y > 0 ? c - W : -1, y < H - 1 ? c + W : -1])
+        if (t >= 0 && !bg[t] && !seen[t]) { seen[t] = 1; st.push(t); comp.push(t); }
+    }
+    if (comp.length < minSize) for (const c of comp) bg[c] = 2;
+  }
+}
+
 function run() {
   if (!src) return;
   const sx = crop.x * src.width, sy = crop.y * src.height, sw = Math.max(1, crop.w * src.width), sh = Math.max(1, crop.h * src.height);
@@ -238,33 +325,48 @@ function run() {
   const L = new Array(n);
   for (let c = 0; c < n; c++) L[c] = lab(R[c], Gc[c], B[c]);
 
-  // fundo: transparente, ou parecido com os cantos e ligado à borda
-  const bg = new Uint8Array(n), tol = +$('bgTol').value;
+  // fundo: transparente/fora do círculo (1) ou detetado (2)
+  const bg = new Uint8Array(n), bmode = $('bgMode').value, tol = +$('bgTol').value;
   for (let c = 0; c < n; c++) if (A[c] < 0.5) bg[c] = 1;
-  if (tol) {
-    // pontos de referência: cantos do recorte, ou extremos do círculo
-    const inward = (x, y, dx, dy) => { while (x >= 0 && y >= 0 && x < W && y < H) { const c = y * W + x; if (!bg[c]) return c; x += dx; y += dy; } return -1; };
-    const hw = W >> 1, hh = H >> 1;
-    const anchors = (shape === 'circle'
-      ? [inward(hw, 0, 0, 1), inward(hw, H - 1, 0, -1), inward(0, hh, 1, 0), inward(W - 1, hh, -1, 0)]
-      : [0, W - 1, n - W, n - 1].filter(c => !bg[c])).filter(c => c >= 0).map(c => L[c]);
-    if (anchors.length) {
-      const ref = [0, 1, 2].map(i => anchors.reduce((s, p) => s + p[i], 0) / anchors.length);
+  const edge = [];   // pontos na borda do recorte ou encostados à área transparente
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = y * W + x; if (bg[c]) continue;
+    if (!x || !y || x === W - 1 || y === H - 1 || bg[c - 1] || bg[c + 1] || bg[c - W] || bg[c + W]) edge.push(c);
+  }
+  let refs = [], seeds = edge;
+  if (bmode === 'picked' && samples.length) {
+    refs = samples.map(p => p.lab);
+    // cada amostra também é ponto de partida, para apanhar fundo rodeado pela figura
+    seeds = edge.concat(samples.map(p => {
+      const x = Math.floor((p.x - crop.x) / crop.w * W), y = Math.floor((p.y - crop.y) / crop.h * H);
+      return x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1;
+    }).filter(c => c >= 0 && !bg[c]));
+  } else if (bmode === 'auto' && edge.length) {
+    // cores dominantes da borda (até 3), para fundos com mais de uma cor
+    refs = kmeans(edge.map(c => L[c]), 3).filter(g => g.share >= 0.12).map(g => g.c);
+  }
+  if (refs.length) {
+    const dref = new Float32Array(n).fill(-1);
+    const dR = c => dref[c] >= 0 ? dref[c] : (dref[c] = Math.min(...refs.map(r => de2000(L[c], r))));
+    if ($('bgGlobal').checked) {
+      for (let c = 0; c < n; c++) if (!bg[c] && dR(c) <= tol) bg[c] = 2;
+    } else {
+      // crescimento de região: aceita pontos perto da cor do fundo, ou que mudam
+      // pouco em relação ao vizinho (gradientes e sombras suaves)
       const stack = [];
-      // sementes: pontos na borda do recorte ou encostados à área sem bordar
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const c = y * W + x; if (bg[c]) continue;
-        if (!x || !y || x === W - 1 || y === H - 1 || bg[c - 1] || bg[c + 1] || bg[c - W] || bg[c + W]) stack.push(c);
-      }
+      for (const c of seeds) if (dR(c) <= tol * 1.5) stack.push(c, c);
       while (stack.length) {
-        const c = stack.pop();
-        if (bg[c] || de2000(L[c], ref) > tol) continue;
+        const from = stack.pop(), c = stack.pop();
+        if (bg[c]) continue;
+        const d = dR(c);
+        if (!(d <= tol || (d <= tol * 2.5 && de2000(L[c], L[from]) <= tol * 0.35))) continue;
         bg[c] = 2;
         const x = c % W, y = (c - x) / W;
-        if (x > 0) stack.push(c - 1); if (x < W - 1) stack.push(c + 1);
-        if (y > 0) stack.push(c - W); if (y < H - 1) stack.push(c + W);
+        if (x > 0) stack.push(c - 1, c); if (x < W - 1) stack.push(c + 1, c);
+        if (y > 0) stack.push(c - W, c); if (y < H - 1) stack.push(c + W, c);
       }
     }
+    if ($('bgSmooth').checked) smoothBg(bg, W, H);
   }
 
   // k-means em Lab
@@ -297,6 +399,12 @@ function run() {
   }
 
   base = { W, H, n, L, R, Gc, B, bg, pal, count };
+  const key = [imgId, W, H, rot, shape, crop.x, crop.y, crop.w, crop.h].join('|');
+  if (edits.key !== key) {
+    const had = edits.arr && edits.arr.some(v => v);
+    edits = { key, arr: new Uint8Array(n), undo: [] };
+    $('editNote').textContent = had ? 'As edições à mão foram limpas porque o recorte ou o tamanho mudou.' : '';
+  }
   const full = assign(pal), cnt = new Array(pal.length).fill(0);
   for (let c = 0; c < n; c++) if (full[c] >= 0) cnt[full[c]]++;
   base.full = full; base.cnt = cnt; base.sym = {};
@@ -355,7 +463,16 @@ function build() {
   const idxOf = new Map(kept.map((p, j) => [p.code, j]));
   const cell = c => out ? out[c] : (full[c] < 0 ? -1 : idxOf.get(pal[full[c]].code));
   const kc = new Array(kept.length).fill(0), g0 = new Int16Array(n);
-  for (let c = 0; c < n; c++) { g0[c] = cell(c); if (g0[c] >= 0) kc[g0[c]]++; }
+  for (let c = 0; c < n; c++) g0[c] = cell(c);
+  // edições à mão: 1 = não bordar, 2 = bordar (com a cor mais próxima das que ficam)
+  if (edits.arr) for (let c = 0; c < n; c++) {
+    const m = edits.arr[c];
+    if (m === 1) g0[c] = -1;
+    else if (m === 2 && g0[c] < 0 && base.bg[c] !== 1 && kept.length) {
+      let bi = 0, bd = 1e9; kept.forEach((p, j) => { const d = de2000(base.L[c], p.lab); if (d < bd) { bd = d; bi = j; } }); g0[c] = bi;
+    }
+  }
+  for (let c = 0; c < n; c++) if (g0[c] >= 0) kc[g0[c]]++;
   const order = kept.map((p, j) => j).filter(j => kc[j]).sort((a, b) => kc[b] - kc[a]);
   const remap = new Int16Array(kept.length).fill(-1); order.forEach((j, i) => remap[j] = i);
   const grid = new Int16Array(n); for (let c = 0; c < n; c++) grid[c] = g0[c] < 0 ? -1 : remap[g0[c]];
@@ -453,11 +570,46 @@ function paintChart(cv, cs, x0, y0, w, h) {
   if (cyp >= 0 && cyp <= h) { const Y = M + cyp * cs; g.beginPath(); g.moveTo(M - t * 1.6, Y - t); g.lineTo(M - t * 1.6, Y + t); g.lineTo(M - 2, Y); g.fill(); }
 }
 
+let chartGeom = { cs: 16, M: 28 };
 function drawChart() {
   const { W, H } = pat;
   const cs = Math.max(6, Math.min(zoom, Math.floor(Math.sqrt(15e6 / (W * H)))));
   paintChart($('chart'), cs, 0, 0, W, H);
+  chartGeom = { cs, M: Math.max(24, cs * 1.8) };
+  $('undoBtn').disabled = !edits.undo.length;
+  $('clearEdits').disabled = !(edits.arr && edits.arr.some(v => v));
 }
+
+// pincel no gráfico
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
+  tool = b.dataset.tool;
+  document.querySelectorAll('[data-tool]').forEach(o => o.classList.toggle('on', o === b));
+  document.querySelector('.chartwrap').classList.toggle('painting', tool !== 'none');
+}));
+{
+  const cv = $('chart'); let painting = false, queued = false;
+  const paintAt = e => {
+    const r = cv.getBoundingClientRect(), k = cv.width / r.width, { cs, M } = chartGeom, { W, H } = base;
+    const x = Math.floor(((e.clientX - r.left) * k - M) / cs), y = Math.floor(((e.clientY - r.top) * k - M) / cs);
+    const sz = +$('brush').value, o = Math.floor((sz - 1) / 2), v = tool === 'erase' ? 1 : 2;
+    for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++) {
+      const xx = x - o + i, yy = y - o + j;
+      if (xx >= 0 && yy >= 0 && xx < W && yy < H) edits.arr[yy * W + xx] = v;
+    }
+    if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; build(); }); }
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (tool === 'none' || !base || !edits.arr) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    edits.undo.push(edits.arr.slice()); if (edits.undo.length > 50) edits.undo.shift();
+    painting = true; paintAt(e);
+  });
+  cv.addEventListener('pointermove', e => { if (painting) paintAt(e); });
+  const stop = () => { painting = false; };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+}
+$('undoBtn').addEventListener('click', () => { if (edits.undo.length) { edits.arr = edits.undo.pop(); build(); } });
+$('clearEdits').addEventListener('click', () => { edits.undo.push(edits.arr.slice()); edits.arr.fill(0); build(); });
 
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
   mode = b.dataset.mode;

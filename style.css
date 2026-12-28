@@ -40,6 +40,16 @@ h2{font-size:18px;margin:0 0 10px}
 #cropBox i[data-h=nw]{left:0;top:0;cursor:nwse-resize}#cropBox i[data-h=ne]{left:100%;top:0;cursor:nesw-resize}
 #cropBox i[data-h=sw]{left:0;top:100%;cursor:nesw-resize}#cropBox i[data-h=se]{left:100%;top:100%;cursor:nwse-resize}
 #cropBox.round::after{content:"";position:absolute;inset:0;outline:1px dashed rgba(255,255,255,.6)}
+.samples{display:flex;flex-wrap:wrap;gap:6px}
+.samples button{min-height:36px;padding:4px 8px 4px 4px;display:flex;align-items:center;gap:6px;border-radius:18px;font-size:13px}
+.samples i{width:26px;height:26px;border-radius:50%;border:1px solid #888;display:block}
+#pickBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.stage.picking,.stage.picking *{cursor:crosshair!important}
+.stage .dot{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px var(--accent);pointer-events:none}
+.bgopt.off{opacity:.45;pointer-events:none}
+.editbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}
+.editbar select{min-height:44px}
+.chartwrap.painting canvas{cursor:crosshair;touch-action:none}
 .tools{display:flex;flex-direction:column;gap:14px}
 .lbl{font-weight:600;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}

@@ -70,12 +70,102 @@ inputs.forEach(k => $(k).addEventListener('input', () => {
 }));
 syncLabels();
 
-/* ---------- carregar imagem ---------- */
+/* ---------- carregar imagem e recorte ---------- */
+// src: imagem (já rodada) num canvas; crop: retângulo normalizado 0–1
+let src = null, rot = 0, crop = { x: 0, y: 0, w: 1, h: 1 }, ratio = 'free', shape = 'rect';
+const RATIOS = { free: null, '1:1': 1, '4:3': 4 / 3, '3:4': 3 / 4, '3:2': 3 / 2, '2:3': 2 / 3, '16:9': 16 / 9, '9:16': 9 / 16 };
+
+function makeSrc() {
+  const max = 2400, s0 = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * s0), h = Math.round(img.naturalHeight * s0), turn = rot % 2;
+  const c = document.createElement('canvas'); c.width = turn ? h : w; c.height = turn ? w : h;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.translate(c.width / 2, c.height / 2); g.rotate(rot * Math.PI / 2); g.drawImage(img, -w / 2, -h / 2, w, h);
+  src = c;
+  const st = $('srcView'); st.width = c.width; st.height = c.height; st.getContext('2d').drawImage(c, 0, 0);
+}
+// maior recorte com a proporção escolhida, centrado no recorte atual
+function fitRatio() {
+  const r = RATIOS[ratio]; if (!r) return drawCrop();
+  const IW = src.width, IH = src.height;
+  const cx = (crop.x + crop.w / 2) * IW, cy = (crop.y + crop.h / 2) * IH;
+  let w = Math.sqrt(crop.w * IW * crop.h * IH * r), h = w / r;
+  const f = Math.min(1, IW / w, IH / h); w *= f; h *= f;
+  crop = { w: w / IW, h: h / IH, x: 0, y: 0 };
+  crop.x = Math.min(Math.max(0, cx / IW - crop.w / 2), 1 - crop.w);
+  crop.y = Math.min(Math.max(0, cy / IH - crop.h / 2), 1 - crop.h);
+  drawCrop();
+}
+function drawCrop() {
+  const b = $('cropBox').style;
+  b.left = crop.x * 100 + '%'; b.top = crop.y * 100 + '%'; b.width = crop.w * 100 + '%'; b.height = crop.h * 100 + '%';
+  $('cropBox').classList.toggle('round', shape === 'circle');
+  document.querySelectorAll('[data-r]').forEach(e => e.classList.toggle('on', e.dataset.r === ratio));
+  document.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('on', e.dataset.s === shape));
+  const pxw = Math.round(crop.w * src.width), pxh = Math.round(crop.h * src.height);
+  $('cropInfo').textContent = `Recorte: ${pxw} × ${pxh} px`;
+}
 function load(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const url = URL.createObjectURL(file), im = new Image();
-  im.onload = () => { img = im; removed.clear(); $('thumb').src = url; $('drop').classList.add('has'); run(); };
+  im.onload = () => {
+    img = im; removed.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 };
+    $('drop').classList.add('has'); $('editor').hidden = false;
+    makeSrc(); fitRatio(); run();
+  };
   im.src = url;
+}
+document.querySelectorAll('[data-r]').forEach(e => e.addEventListener('click', () => {
+  ratio = e.dataset.r; if (!src) return; fitRatio(); run();
+}));
+document.querySelectorAll('[data-s]').forEach(e => e.addEventListener('click', () => {
+  shape = e.dataset.s; if (!src) return;
+  if (shape === 'circle' && ratio === 'free') ratio = '1:1';
+  fitRatio(); run();
+}));
+$('rotBtn').addEventListener('click', () => { if (!img) return; rot = (rot + 1) % 4; crop = { x: 0, y: 0, w: 1, h: 1 }; makeSrc(); fitRatio(); run(); });
+$('fullBtn').addEventListener('click', () => { if (!img) return; crop = { x: 0, y: 0, w: 1, h: 1 }; fitRatio(); run(); });
+
+// arrastar e redimensionar o recorte
+{
+  const stage = $('stage'), MIN = 0.04;
+  let drag = null;
+  stage.addEventListener('pointerdown', e => {
+    if (!src) return;
+    const r = stage.getBoundingClientRect();
+    const handle = e.target.dataset.h;
+    if (!handle && !e.target.closest('#cropBox')) return;
+    e.preventDefault(); stage.setPointerCapture(e.pointerId);
+    drag = { handle, r, sx: e.clientX, sy: e.clientY, c0: { ...crop } };
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const { r, c0, handle } = drag, dx = (e.clientX - drag.sx) / r.width, dy = (e.clientY - drag.sy) / r.height;
+    if (!handle) {
+      crop.x = Math.min(Math.max(0, c0.x + dx), 1 - c0.w);
+      crop.y = Math.min(Math.max(0, c0.y + dy), 1 - c0.h);
+    } else {
+      // canto oposto fica fixo
+      const ax = handle.includes('w') ? c0.x + c0.w : c0.x, ay = handle.includes('n') ? c0.y + c0.h : c0.y;
+      let px = Math.min(Math.max(0, (handle.includes('w') ? c0.x : c0.x + c0.w) + dx), 1);
+      let py = Math.min(Math.max(0, (handle.includes('n') ? c0.y : c0.y + c0.h) + dy), 1);
+      let w = Math.max(MIN, Math.abs(px - ax)), h = Math.max(MIN, Math.abs(py - ay));
+      const rr = RATIOS[ratio];
+      if (rr) {
+        const k = src.height / src.width;          // passa a proporção para unidades normalizadas
+        const hn = w * k / rr;                       // altura que corresponde à largura
+        if (hn > h) h = hn; else w = h * rr / k;
+        const maxW = handle.includes('w') ? ax : 1 - ax, maxH = handle.includes('n') ? ay : 1 - ay;
+        const f = Math.min(1, maxW / w, maxH / h); w *= f; h *= f;
+      } else {
+        w = Math.min(w, handle.includes('w') ? ax : 1 - ax); h = Math.min(h, handle.includes('n') ? ay : 1 - ay);
+      }
+      crop = { x: handle.includes('w') ? ax - w : ax, y: handle.includes('n') ? ay - h : ay, w, h };
+    }
+    drawCrop();
+  });
+  const end = () => { if (drag) { drag = null; run(); } };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
 }
 $('file').addEventListener('change', e => load(e.target.files[0]));
 const drop = $('drop');
@@ -88,18 +178,19 @@ addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])][0
 function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
 function run() {
-  if (!img) return;
+  if (!src) return;
+  const sx = crop.x * src.width, sy = crop.y * src.height, sw = Math.max(1, crop.w * src.width), sh = Math.max(1, crop.h * src.height);
   const count = fabricCount();
   const v = Math.max(1, +$('sizeVal').value || 1);
   const W = Math.max(5, Math.min(400, Math.round($('sizeMode').value === 'cm' ? v * count / 2.54 : v)));
-  const H = Math.max(5, Math.min(400, Math.round(W * img.naturalHeight / img.naturalWidth)));
+  const H = Math.max(5, Math.min(400, Math.round(W * sh / sw)));
 
   // reduzir a imagem com média de blocos
-  const k = Math.max(1, Math.min(8, Math.floor(img.naturalWidth / W)));
+  const k = Math.max(1, Math.min(8, Math.floor(sw / W)));
   const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
   const cx = cv.getContext('2d', { willReadFrequently: true });
   cx.imageSmoothingQuality = 'high';
-  cx.drawImage(img, 0, 0, cv.width, cv.height);
+  cx.drawImage(src, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
   const px = cx.getImageData(0, 0, cv.width, cv.height).data;
   const n = W * H, R = new Float32Array(n), Gc = new Float32Array(n), B = new Float32Array(n), A = new Float32Array(n);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -111,6 +202,8 @@ function run() {
     const c = y * W + x;
     if (a) { R[c] = r / a; Gc[c] = g / a; B[c] = b / a; }
     A[c] = a / (k * k * 255);
+    // recorte circular/oval: fora da elipse fica sem bordar
+    if (shape === 'circle' && ((x + .5) / W - .5) ** 2 / .25 + ((y + .5) / H - .5) ** 2 / .25 > 1) A[c] = 0;
   }
   const L = new Array(n);
   for (let c = 0; c < n; c++) L[c] = lab(R[c], Gc[c], B[c]);
@@ -119,15 +212,23 @@ function run() {
   const bg = new Uint8Array(n), tol = +$('bgTol').value;
   for (let c = 0; c < n; c++) if (A[c] < 0.5) bg[c] = 1;
   if (tol) {
-    const corners = [0, W - 1, n - W, n - 1].filter(c => !bg[c]).map(c => L[c]);
-    if (corners.length) {
-      const ref = [0, 1, 2].map(i => corners.reduce((s, p) => s + p[i], 0) / corners.length);
+    // pontos de referência: cantos do recorte, ou extremos do círculo
+    const inward = (x, y, dx, dy) => { while (x >= 0 && y >= 0 && x < W && y < H) { const c = y * W + x; if (!bg[c]) return c; x += dx; y += dy; } return -1; };
+    const hw = W >> 1, hh = H >> 1;
+    const anchors = (shape === 'circle'
+      ? [inward(hw, 0, 0, 1), inward(hw, H - 1, 0, -1), inward(0, hh, 1, 0), inward(W - 1, hh, -1, 0)]
+      : [0, W - 1, n - W, n - 1].filter(c => !bg[c])).filter(c => c >= 0).map(c => L[c]);
+    if (anchors.length) {
+      const ref = [0, 1, 2].map(i => anchors.reduce((s, p) => s + p[i], 0) / anchors.length);
       const stack = [];
-      for (let x = 0; x < W; x++) stack.push(x, n - W + x);
-      for (let y = 0; y < H; y++) stack.push(y * W, y * W + W - 1);
+      // sementes: pontos na borda do recorte ou encostados à área sem bordar
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const c = y * W + x; if (bg[c]) continue;
+        if (!x || !y || x === W - 1 || y === H - 1 || bg[c - 1] || bg[c + 1] || bg[c - W] || bg[c + W]) stack.push(c);
+      }
       while (stack.length) {
         const c = stack.pop();
-        if (bg[c] === 2 || de2000(L[c], ref) > tol) continue;
+        if (bg[c] || de2000(L[c], ref) > tol) continue;
         bg[c] = 2;
         const x = c % W, y = (c - x) / W;
         if (x > 0) stack.push(c - 1); if (x < W - 1) stack.push(c + 1);

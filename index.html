@@ -21,11 +21,17 @@
 
 <main class="wrap">
   <section class="panel" id="setup">
+    <div class="imgcol">
+    <div class="imgready" id="imgReady" hidden>
+      <canvas id="thumb"></canvas>
+      <button id="editBtn" class="primary">Editar imagem</button>
+    </div>
     <label class="drop" id="drop">
       <input type="file" id="file" accept="image/*">
       <span class="first"><b>Escolher imagem</b><br>ou arrastar para aqui</span>
       <span class="again"><b>Trocar imagem</b></span>
     </label>
+    </div>
 
     <div class="controls">
       <div class="field">
@@ -73,32 +79,6 @@
     </div>
   </section>
 
-  <section class="panel editor" id="editor" hidden>
-    <div class="stagewrap">
-      <div class="stage" id="stage">
-        <canvas id="srcView"></canvas>
-        <div id="cropBox"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
-      </div>
-    </div>
-    <div class="tools">
-      <h2>Recortar</h2>
-      <p class="note">Arraste o recorte para o mover e os cantos para mudar o tamanho.</p>
-      <div class="field">
-        <span class="lbl">Proporção</span>
-        <div class="chips">
-          <button data-r="free">Livre</button><button data-r="1:1">1:1</button><button data-r="4:3">4:3</button><button data-r="3:4">3:4</button>
-          <button data-r="3:2">3:2</button><button data-r="2:3">2:3</button><button data-r="16:9">16:9</button><button data-r="9:16">9:16</button>
-        </div>
-      </div>
-      <div class="field">
-        <span class="lbl">Forma</span>
-        <div class="chips"><button data-s="rect">Retângulo</button><button data-s="circle">Círculo / oval</button></div>
-      </div>
-      <div class="chips"><button id="rotBtn">Rodar 90°</button><button id="fullBtn">Imagem inteira</button></div>
-      <p class="note" id="cropInfo"></p>
-    </div>
-  </section>
-
   <section id="result" hidden>
     <div class="summary" id="summary"></div>
 
@@ -136,6 +116,36 @@
     <p class="hint">Linhas grossas a cada 10 pontos. As setas vermelhas marcam o centro, onde é melhor começar.</p>
   </section>
 </main>
+
+<dialog id="editor" aria-labelledby="edTitle">
+  <div class="edgrid">
+    <div class="stagewrap">
+      <div class="stage" id="stage">
+        <canvas id="srcView"></canvas>
+        <div id="cropBox"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
+      </div>
+    </div>
+    <div class="tools">
+      <h2 id="edTitle">Editar imagem</h2>
+      <p class="note">Arraste o recorte para o mover e os cantos para mudar o tamanho.</p>
+      <div class="field">
+        <span class="lbl">Proporção</span>
+        <div class="chips">
+          <button data-r="free">Livre</button><button data-r="1:1">1:1</button><button data-r="4:3">4:3</button><button data-r="3:4">3:4</button>
+          <button data-r="3:2">3:2</button><button data-r="2:3">2:3</button><button data-r="16:9">16:9</button><button data-r="9:16">9:16</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Forma</span>
+        <div class="chips"><button data-s="rect">Retângulo</button><button data-s="circle">Círculo / oval</button></div>
+      </div>
+      <div class="chips"><button id="rotBtn">Rodar 90°</button><button id="fullBtn">Imagem inteira</button></div>
+      <p class="note" id="cropInfo"></p>
+    </div>
+  </div>
+  <div class="edfoot"><button id="edCancel">Cancelar</button><button id="edApply" class="primary">Aplicar</button></div>
+</dialog>
+
 
 <div id="print"></div>
 

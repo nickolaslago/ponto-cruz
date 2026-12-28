@@ -110,21 +110,51 @@ function load(file) {
   const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => {
     img = im; removed.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 };
-    $('drop').classList.add('has'); $('editor').hidden = false;
-    makeSrc(); fitRatio(); run();
+    $('drop').classList.add('has'); $('imgReady').hidden = false;
+    makeSrc(); fitRatio(); drawThumb(); run();
   };
   im.src = url;
 }
 document.querySelectorAll('[data-r]').forEach(e => e.addEventListener('click', () => {
-  ratio = e.dataset.r; if (!src) return; fitRatio(); run();
+  ratio = e.dataset.r; if (!src) return; fitRatio();
 }));
 document.querySelectorAll('[data-s]').forEach(e => e.addEventListener('click', () => {
   shape = e.dataset.s; if (!src) return;
   if (shape === 'circle' && ratio === 'free') ratio = '1:1';
-  fitRatio(); run();
+  fitRatio();
 }));
-$('rotBtn').addEventListener('click', () => { if (!img) return; rot = (rot + 1) % 4; crop = { x: 0, y: 0, w: 1, h: 1 }; makeSrc(); fitRatio(); run(); });
-$('fullBtn').addEventListener('click', () => { if (!img) return; crop = { x: 0, y: 0, w: 1, h: 1 }; fitRatio(); run(); });
+$('rotBtn').addEventListener('click', () => { if (!img) return; rot = (rot + 1) % 4; crop = { x: 0, y: 0, w: 1, h: 1 }; makeSrc(); fitRatio(); });
+$('fullBtn').addEventListener('click', () => { if (!img) return; crop = { x: 0, y: 0, w: 1, h: 1 }; fitRatio(); });
+
+// miniatura do recorte no painel
+function drawThumb() {
+  const cv = $('thumb'), sw = crop.w * src.width, sh = crop.h * src.height, s0 = 280 / Math.max(sw, sh);
+  cv.width = Math.round(sw * s0); cv.height = Math.round(sh * s0);
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.save();
+  if (shape === 'circle') { g.beginPath(); g.ellipse(cv.width / 2, cv.height / 2, cv.width / 2, cv.height / 2, 0, 0, 7); g.clip(); }
+  g.drawImage(src, crop.x * src.width, crop.y * src.height, sw, sh, 0, 0, cv.width, cv.height);
+  g.restore();
+}
+
+// janela de edição: as alterações só valem ao clicar em Aplicar
+let snap = null;
+$('editBtn').addEventListener('click', () => {
+  snap = { crop: { ...crop }, ratio, shape, rot };
+  $('editor').showModal(); drawCrop();
+});
+function cancelEdit() {
+  if (snap) {
+    const rotChanged = snap.rot !== rot;
+    ({ ratio, shape, rot } = snap); crop = { ...snap.crop };
+    if (rotChanged) makeSrc();
+    snap = null; drawCrop();
+  }
+}
+$('edCancel').addEventListener('click', () => { cancelEdit(); $('editor').close(); });
+$('editor').addEventListener('cancel', cancelEdit);
+$('edApply').addEventListener('click', () => { snap = null; $('editor').close(); drawThumb(); run(); });
 
 // arrastar e redimensionar o recorte
 {
@@ -164,7 +194,7 @@ $('fullBtn').addEventListener('click', () => { if (!img) return; crop = { x: 0, 
     }
     drawCrop();
   });
-  const end = () => { if (drag) { drag = null; run(); } };
+  const end = () => { drag = null; };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
 }
 $('file').addEventListener('change', e => load(e.target.files[0]));

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,57 +9,61 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="brega.css?v=27">
 </head>
 <body>
 <header class="top">
+  <div class="langbox"><select id="lang" aria-label="Idioma"></select></div>
   <div class="wrap">
-    <h1>Ponto cruz</h1>
-    <p>Envie uma imagem e receba o gráfico com cores DMC, símbolos, legenda e meadas. A imagem não sai do seu dispositivo.</p>
+    <h1><span class="bd" data-i18n="hdr.bd">Bom dia!</span><span class="pc" data-i18n="hdr.pc">✨ Ponto Cruz ✨</span></h1>
+    <p class="bencao" data-i18n="hdr.bless">Que Deus abençoe cada pontinho do seu bordado 🙏🌹</p>
+    <p data-i18n="hdr.intro">Envie uma imagem e receba o gráfico com cores DMC, símbolos, legenda e meadas. A imagem não sai do seu dispositivo.</p>
   </div>
 </header>
+<div class="faixa" aria-hidden="true"><span data-i18n="faixa">🌹 Bom dia, bordadeira! 🌹 Que o seu dia seja tão lindo como o seu bordado 💖 Paz, amor e muitas linhas coloridas ✨ Um cheirinho de café e mãos à obra ☕ Deus abençoe a sua semana 🙏 🌷</span></div>
 
 <main class="wrap">
   <div class="summary" id="summary" hidden></div>
-  <div class="tabs" role="tablist" aria-label="Secções">
-    <button role="tab" id="tabImg" data-tab="pImg" aria-selected="true">Imagem e cores</button>
-    <button role="tab" id="tabChart" data-tab="pChart" aria-selected="false" tabindex="-1" disabled>Gráfico</button>
+  <div class="tabs" role="tablist" aria-label="Secções" data-i18n-aria="tabs.label">
+    <button role="tab" id="tabImg" data-tab="pImg" aria-selected="true" data-i18n="tab.img">Imagem e cores</button>
+    <button role="tab" id="tabChart" data-tab="pChart" aria-selected="false" tabindex="-1" disabled data-i18n="tab.chart">Gráfico</button>
   </div>
   <div id="pImg" role="tabpanel" aria-labelledby="tabImg">
   <section class="panel" id="setup">
     <div class="imgcol">
     <div class="imgready" id="imgReady" hidden>
       <canvas id="thumb"></canvas>
-      <button id="editBtn" class="primary">Editar imagem</button>
+      <button id="editBtn" class="primary" data-i18n="btn.edit">Editar imagem</button>
     </div>
     <label class="drop" id="drop">
       <input type="file" id="file" accept="image/*">
-      <span class="first"><b>Escolher imagem</b><br>ou arrastar para aqui</span>
-      <span class="again"><b>Trocar imagem</b></span>
+      <span class="first"><b data-i18n="drop.choose">Escolher imagem</b><br><span data-i18n="drop.or">ou arrastar para aqui</span></span>
+      <span class="again"><b data-i18n="drop.again">Trocar imagem</b></span>
     </label>
     </div>
 
     <div class="controls">
       <fieldset class="sec">
-        <legend>Tecido, tamanho e linha</legend>
+        <legend data-i18n="sec.fabric">Tecido, tamanho e linha</legend>
         <div class="secgrid">
           <div class="field">
-            <label for="fabric">Tecido</label>
+            <label for="fabric" data-i18n="lbl.fabric">Tecido</label>
             <select id="fabric">
               <option value="11">Aida 11</option>
               <option value="14" selected>Aida 14</option>
               <option value="16">Aida 16</option>
               <option value="18">Aida 18</option>
               <option value="20">Aida 20</option>
-              <option value="14e">Linho 28 (sobre 2 fios)</option>
-              <option value="16e">Linho 32 (sobre 2 fios)</option>
+              <option value="14e" data-i18n="opt.linen28">Linho 28 (sobre 2 fios)</option>
+              <option value="16e" data-i18n="opt.linen32">Linho 32 (sobre 2 fios)</option>
             </select>
           </div>
           <div class="field">
-            <label for="sizeMode">Definir tamanho por</label>
+            <label for="sizeMode" data-i18n="lbl.sizeMode">Definir tamanho por</label>
             <select id="sizeMode">
-              <option value="cm">Largura em cm</option>
-              <option value="st">Largura em pontos</option>
+              <option value="cm" data-i18n="opt.cm">Largura em cm</option>
+              <option value="st" data-i18n="opt.st">Largura em pontos</option>
             </select>
           </div>
           <div class="field">
@@ -67,35 +71,35 @@
             <input type="number" id="sizeVal" value="10" min="1" max="200" step="0.5">
           </div>
           <div class="field">
-            <label for="strands">Fios por ponto</label>
+            <label for="strands" data-i18n="lbl.strands">Fios por ponto</label>
             <select id="strands">
-              <option value="1">1 fio</option>
-              <option value="2" selected>2 fios</option>
-              <option value="3">3 fios</option>
+              <option value="1" data-i18n="opt.s1">1 fio</option>
+              <option value="2" selected data-i18n="opt.s2">2 fios</option>
+              <option value="3" data-i18n="opt.s3">3 fios</option>
             </select>
           </div>
         </div>
-        <small class="sechint">A altura acompanha a proporção do recorte. Os fios por ponto servem para calcular as meadas (em Aida 14 o normal são 2).</small>
+        <small class="sechint" data-i18n="hint.size">A altura acompanha a proporção do recorte. Os fios por ponto servem para calcular as meadas (em Aida 14 o normal são 2).</small>
       </fieldset>
 
       <fieldset class="sec">
-        <legend>Fundo</legend>
+        <legend data-i18n="sec.bg">Fundo</legend>
         <div class="field">
-          <label for="bgTol">Fundo sem bordar: <output id="bgOut">desligado</output></label>
+          <label for="bgTol"><span data-i18n="lbl.bg">Fundo sem bordar:</span> <output id="bgOut">desligado</output></label>
           <input type="range" id="bgTol" min="0" max="40" value="0">
-          <small>Remove a cor das bordas da imagem (e áreas transparentes). Para acertos, use o pincel no Gráfico.</small>
+          <small data-i18n="hint.bg">Remove a cor das bordas da imagem (e áreas transparentes). Para acertos, use o pincel no Gráfico.</small>
         </div>
       </fieldset>
 
       <fieldset class="sec">
-        <legend>Acabamento</legend>
+        <legend data-i18n="sec.finish">Acabamento</legend>
         <label class="opt" for="dither">
           <input type="checkbox" id="dither">
-          <span><b>Pontilhado</b><small>Mistura pontos de cores vizinhas para imitar degradés. Bom para fotos; em desenhos simples deixa o gráfico mais confuso.</small></span>
+          <span><b data-i18n="dither.t">Pontilhado</b><small data-i18n="dither.d">Mistura pontos de cores vizinhas para imitar degradés. Bom para fotos; em desenhos simples deixa o gráfico mais confuso.</small></span>
         </label>
         <label class="opt" for="clean">
           <input type="checkbox" id="clean" checked>
-          <span><b>Limpar pontos soltos</b><small>Troca pontos isolados pela cor à volta, para não ter de mudar de linha por um só ponto.</small></span>
+          <span><b data-i18n="clean.t">Limpar pontos soltos</b><small data-i18n="clean.d">Troca pontos isolados pela cor à volta, para não ter de mudar de linha por um só ponto.</small></span>
         </label>
       </fieldset>
     </div>
@@ -103,26 +107,25 @@
     <div id="result" hidden>
     <div class="cols">
       <div class="preview">
-        <h2>Como fica</h2>
+        <h2 data-i18n="h.preview">Como fica</h2>
         <canvas id="preview"></canvas>
       </div>
       <div class="legend">
         <div class="legtop">
-          <h2>Legenda</h2>
+          <h2 data-i18n="h.legend">Legenda</h2>
           <div class="legcolors">
-            <label for="colors">Máximo de cores</label>
+            <label for="colors" data-i18n="lbl.maxColors">Máximo de cores</label>
             <div class="stepper">
-              <button type="button" data-step="-1" aria-label="Menos uma cor">−</button>
+              <button type="button" data-step="-1" aria-label="Menos uma cor" data-i18n-aria="aria.lessColor">−</button>
               <input type="number" id="colors" min="2" max="40" value="12" inputmode="numeric">
-              <button type="button" data-step="1" aria-label="Mais uma cor">+</button>
+              <button type="button" data-step="1" aria-label="Mais uma cor" data-i18n-aria="aria.moreColor">+</button>
             </div>
           </div>
         </div>
-        <p class="note">"Comprar" é o número de meadas DMC de 8 m, já com margem de desperdício. Desmarque uma cor para a tirar do gráfico: os pontos dela passam para a cor mais próxima das que ficam.</p>
         <div class="scroll"><table id="legend"></table></div>
         <div class="buttons">
           <button id="resetBtn" hidden>Repor todas as cores</button>
-          <button id="csvBtn">Baixar legenda (CSV)</button>
+          <button id="csvBtn" data-i18n="btn.csv">Baixar legenda (CSV)</button>
         </div>
       </div>
     </div>
@@ -131,35 +134,35 @@
   </div>
   <div id="pChart" role="tabpanel" aria-labelledby="tabChart" hidden>
     <div class="chartbar">
-      <h2>Gráfico</h2>
-      <div class="seg" role="group" aria-label="Modo do gráfico">
-        <button data-mode="both" class="on">Cores + símbolos</button>
-        <button data-mode="sym">Só símbolos</button>
-        <button data-mode="col">Só cores</button>
+      <h2 data-i18n="h.chart">Gráfico</h2>
+      <div class="seg" role="group" aria-label="Modo do gráfico" data-i18n-aria="aria.chartMode">
+        <button data-mode="both" class="on" data-i18n="mode.both">Cores + símbolos</button>
+        <button data-mode="sym" data-i18n="mode.sym">Só símbolos</button>
+        <button data-mode="col" data-i18n="mode.col">Só cores</button>
       </div>
       <div class="seg" role="group" aria-label="Zoom">
-        <button id="zoomOut" aria-label="Diminuir">−</button>
-        <button id="zoomIn" aria-label="Aumentar">+</button>
+        <button id="zoomOut" aria-label="Diminuir" data-i18n-aria="aria.zoomOut">−</button>
+        <button id="zoomIn" aria-label="Aumentar" data-i18n-aria="aria.zoomIn">+</button>
       </div>
-      <button id="pngBtn">Baixar gráfico (PNG)</button>
-      <button id="printBtn" class="primary">Imprimir / PDF</button>
+      <button id="pngBtn" data-i18n="btn.png">Baixar gráfico (PNG)</button>
+      <button id="printBtn" class="primary" data-i18n="btn.print">Imprimir / PDF</button>
     </div>
     <div class="editbar">
-      <span class="lbl">Pincel</span>
-      <div class="seg" role="group" aria-label="Ferramenta">
-        <button data-tool="none" class="on">Desligado</button>
-        <button data-tool="erase">Não bordar</button>
-        <button data-tool="restore">Bordar</button>
+      <span class="lbl" data-i18n="lbl.brush">Pincel</span>
+      <div class="seg" role="group" aria-label="Ferramenta" data-i18n-aria="aria.tool">
+        <button data-tool="none" class="on" data-i18n="tool.none">Desligado</button>
+        <button data-tool="erase" data-i18n="tool.erase">Não bordar</button>
+        <button data-tool="restore" data-i18n="tool.restore">Bordar</button>
       </div>
-      <select id="brush" aria-label="Tamanho do pincel">
-        <option value="1">1 ponto</option><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="5">5 × 5</option>
+      <select id="brush" aria-label="Tamanho do pincel" data-i18n-aria="aria.brush">
+        <option value="1" data-i18n="brush.1">1 ponto</option><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="5">5 × 5</option>
       </select>
-      <button id="undoBtn" disabled>Desfazer</button>
-      <button id="clearEdits" disabled>Limpar edições</button>
+      <button id="undoBtn" disabled data-i18n="btn.undo">Desfazer</button>
+      <button id="clearEdits" disabled data-i18n="btn.clearEdits">Limpar edições</button>
       <span class="note" id="editNote"></span>
     </div>
     <div class="chartwrap"><canvas id="chart"></canvas></div>
-    <p class="hint">Linhas grossas a cada 10 pontos. As setas vermelhas marcam o centro, onde é melhor começar.</p>
+    <p class="hint" data-i18n="hint.chart">Linhas grossas a cada 10 pontos. As setas vermelhas marcam o centro, onde é melhor começar.</p>
   </div>
 
 </main>
@@ -173,45 +176,60 @@
       </div>
     </div>
     <div class="tools">
-      <h2 id="edTitle">Editar imagem</h2>
-      <p class="note">Arraste o recorte para o mover e os cantos para mudar o tamanho.</p>
+      <h2 id="edTitle" data-i18n="ed.title">Editar imagem</h2>
+      <p class="note" data-i18n="ed.note">Arraste o recorte para o mover e os cantos para mudar o tamanho.</p>
       <div class="field">
-        <span class="lbl">Proporção</span>
+        <span class="lbl" data-i18n="ed.ratio">Proporção</span>
         <div class="chips">
-          <button data-r="free">Livre</button><button data-r="1:1">1:1</button><button data-r="4:3">4:3</button><button data-r="3:4">3:4</button>
+          <button data-r="free" data-i18n="ratio.free">Livre</button><button data-r="1:1">1:1</button><button data-r="4:3">4:3</button><button data-r="3:4">3:4</button>
           <button data-r="3:2">3:2</button><button data-r="2:3">2:3</button><button data-r="16:9">16:9</button><button data-r="9:16">9:16</button>
         </div>
       </div>
       <div class="field">
-        <span class="lbl">Forma</span>
-        <div class="chips"><button data-s="rect">Retângulo</button><button data-s="circle">Círculo / oval</button></div>
+        <span class="lbl" data-i18n="ed.shape">Forma</span>
+        <div class="chips"><button data-s="rect" data-i18n="shape.rect">Retângulo</button><button data-s="circle" data-i18n="shape.circle">Círculo / oval</button></div>
       </div>
-      <div class="chips"><button id="rotBtn">Rodar 90°</button><button id="fullBtn">Imagem inteira</button></div>
+      <div class="chips"><button id="rotBtn" data-i18n="ed.rot">Rodar 90°</button><button id="fullBtn" data-i18n="ed.full">Imagem inteira</button></div>
       <p class="note" id="cropInfo"></p>
     </div>
   </div>
-  <div class="edfoot"><button id="edCancel">Cancelar</button><button id="edApply" class="primary">Aplicar</button></div>
+  <div class="edfoot"><button id="edCancel" data-i18n="ed.cancel">Cancelar</button><button id="edApply" class="primary" data-i18n="ed.apply">Aplicar</button></div>
 </dialog>
 
 
 <dialog id="priceDlg" aria-labelledby="priceTitle">
   <form method="dialog" id="priceForm">
-    <h2 id="priceTitle">Preço da meada</h2>
+    <h2 id="priceTitle" data-i18n="price.title">Preço da meada</h2>
     <div class="field">
-      <label for="price">Preço por meada (€)</label>
+      <label for="price" data-i18n="price.label">Preço por meada (€)</label>
       <input type="number" id="price" min="0" step="0.05" value="1.20" inputmode="decimal">
     </div>
-    <div class="edfoot pricefoot"><button value="ok" class="primary">Guardar</button><button value="cancel" formnovalidate>Cancelar</button></div>
+    <div class="edfoot pricefoot"><button value="ok" class="primary" data-i18n="price.save">Guardar</button><button value="cancel" formnovalidate data-i18n="price.cancel">Cancelar</button></div>
   </form>
 </dialog>
 
 <div id="print"></div>
 
 <footer class="wrap foot">
-  Cores DMC: <a href="https://github.com/makebead/craft-color-codes">craft-color-codes</a> by <a href="https://makebead.com/">MakeBead</a>, CC BY 4.0. As cores no ecrã são aproximadas; confirme com a carta de cores real.
+  <span class="carinho" data-i18n="foot.love">Enviado com muito carinho 💐 Tenha um dia abençoado!</span>
+  <div class="author">
+    <div class="who">
+      <span data-i18n="foot.by">Criado por</span> <b>Nickolas Lago</b>
+      <span class="dot">·</span>
+      <a href="https://nickolaslago.com" target="_blank" rel="noopener">nickolaslago.com</a>
+      <small data-i18n="foot.about">Dados, automação e projetos feitos com carinho.</small>
+    </div>
+    <a class="coffee" href="https://buymeacoffee.com/nickolaslago" target="_blank" rel="noopener">
+      <span aria-hidden="true">☕</span> <span data-i18n="foot.coffee">Me pague um café</span>
+    </a>
+  </div>
+  <small class="coffeenote" data-i18n="foot.coffeeNote">O site é grátis. Se ele te ajudou, um cafezinho ajuda a mantê-lo no ar.</small>
+  <span id="credits">Cores DMC: <a href="https://github.com/makebead/craft-color-codes">craft-color-codes</a> by <a href="https://makebead.com/">MakeBead</a>, CC BY 4.0.</span>
 </footer>
 
-<script src="dmc.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="dmc.js?v=27"></script>
+<script src="i18n.js?v=27"></script>
+<script src="app.js?v=27"></script>
+<script src="brega.js?v=27"></script>
 </body>
 </html>

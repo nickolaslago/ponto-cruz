@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <header class="top">
@@ -20,6 +20,12 @@
 </header>
 
 <main class="wrap">
+  <div class="summary" id="summary" hidden></div>
+  <div class="tabs" role="tablist" aria-label="Secções">
+    <button role="tab" id="tabImg" data-tab="pImg" aria-selected="true">Imagem e cores</button>
+    <button role="tab" id="tabChart" data-tab="pChart" aria-selected="false" tabindex="-1" disabled>Gráfico</button>
+  </div>
+  <div id="pImg" role="tabpanel" aria-labelledby="tabImg">
   <section class="panel" id="setup">
     <div class="imgcol">
     <div class="imgready" id="imgReady" hidden>
@@ -34,80 +40,84 @@
     </div>
 
     <div class="controls">
-      <div class="field">
-        <label for="fabric">Tecido</label>
-        <select id="fabric">
-          <option value="11">Aida 11</option>
-          <option value="14" selected>Aida 14</option>
-          <option value="16">Aida 16</option>
-          <option value="18">Aida 18</option>
-          <option value="20">Aida 20</option>
-          <option value="14e">Linho 28 (sobre 2 fios)</option>
-          <option value="16e">Linho 32 (sobre 2 fios)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="sizeMode">Definir tamanho por</label>
-        <select id="sizeMode">
-          <option value="cm">Largura em cm</option>
-          <option value="st">Largura em pontos</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="sizeVal" id="sizeLabel">Largura (cm)</label>
-        <input type="number" id="sizeVal" value="10" min="1" max="200" step="0.5">
-      </div>
-      <div class="field">
-        <label for="colors">Máximo de cores: <output id="colorsOut">12</output></label>
-        <input type="range" id="colors" min="2" max="40" value="12">
-      </div>
-      <div class="field">
-        <label for="strands">Fios por ponto</label>
-        <select id="strands">
-          <option value="1">1 fio</option>
-          <option value="2" selected>2 fios</option>
-          <option value="3">3 fios</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="bgMode">Fundo sem bordar</label>
-        <select id="bgMode">
-          <option value="off">Desligado</option>
-          <option value="auto">Automático (cores da borda)</option>
-          <option value="picked">Cores escolhidas (conta-gotas)</option>
-        </select>
-        <small id="bgHint">Áreas transparentes ficam sempre sem bordar.</small>
-      </div>
-      <div class="field bgopt">
-        <label for="bgTol">Sensibilidade: <output id="bgOut">12</output></label>
-        <input type="range" id="bgTol" min="2" max="40" value="12">
-        <label class="check"><input type="checkbox" id="bgGlobal"> Remover também dentro da figura</label>
-        <label class="check"><input type="checkbox" id="bgSmooth" checked> Suavizar contorno e tirar ilhas</label>
-      </div>
-      <label class="check"><input type="checkbox" id="dither"> Pontilhado (bom para fotos)</label>
-      <label class="check"><input type="checkbox" id="clean" checked> Limpar pontos soltos</label>
-      <div class="field">
-        <label for="price">Preço por meada (€)</label>
-        <input type="number" id="price" min="0" step="0.05" value="1.20" inputmode="decimal">
-      </div>
-      <div class="field">
-        <label for="extra">Outros custos (€)</label>
-        <input type="number" id="extra" min="0" step="0.5" value="0" inputmode="decimal">
-        <small>Tecido, agulhas, bastidor, moldura…</small>
-      </div>
+      <fieldset class="sec">
+        <legend>Tecido, tamanho e linha</legend>
+        <div class="secgrid">
+          <div class="field">
+            <label for="fabric">Tecido</label>
+            <select id="fabric">
+              <option value="11">Aida 11</option>
+              <option value="14" selected>Aida 14</option>
+              <option value="16">Aida 16</option>
+              <option value="18">Aida 18</option>
+              <option value="20">Aida 20</option>
+              <option value="14e">Linho 28 (sobre 2 fios)</option>
+              <option value="16e">Linho 32 (sobre 2 fios)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sizeMode">Definir tamanho por</label>
+            <select id="sizeMode">
+              <option value="cm">Largura em cm</option>
+              <option value="st">Largura em pontos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sizeVal" id="sizeLabel">Largura (cm)</label>
+            <input type="number" id="sizeVal" value="10" min="1" max="200" step="0.5">
+          </div>
+          <div class="field">
+            <label for="strands">Fios por ponto</label>
+            <select id="strands">
+              <option value="1">1 fio</option>
+              <option value="2" selected>2 fios</option>
+              <option value="3">3 fios</option>
+            </select>
+          </div>
+        </div>
+        <small class="sechint">A altura acompanha a proporção do recorte. Os fios por ponto servem para calcular as meadas (em Aida 14 o normal são 2).</small>
+      </fieldset>
+
+      <fieldset class="sec">
+        <legend>Fundo</legend>
+        <div class="field">
+          <label for="bgTol">Fundo sem bordar: <output id="bgOut">desligado</output></label>
+          <input type="range" id="bgTol" min="0" max="40" value="0">
+          <small>Remove a cor das bordas da imagem (e áreas transparentes). Para acertos, use o pincel no Gráfico.</small>
+        </div>
+      </fieldset>
+
+      <fieldset class="sec">
+        <legend>Acabamento</legend>
+        <label class="opt" for="dither">
+          <input type="checkbox" id="dither">
+          <span><b>Pontilhado</b><small>Mistura pontos de cores vizinhas para imitar degradés. Bom para fotos; em desenhos simples deixa o gráfico mais confuso.</small></span>
+        </label>
+        <label class="opt" for="clean">
+          <input type="checkbox" id="clean" checked>
+          <span><b>Limpar pontos soltos</b><small>Troca pontos isolados pela cor à volta, para não ter de mudar de linha por um só ponto.</small></span>
+        </label>
+      </fieldset>
     </div>
   </section>
-
-  <section id="result" hidden>
-    <div class="summary" id="summary"></div>
-
+    <div id="result" hidden>
     <div class="cols">
       <div class="preview">
         <h2>Como fica</h2>
         <canvas id="preview"></canvas>
       </div>
       <div class="legend">
-        <h2>Legenda</h2>
+        <div class="legtop">
+          <h2>Legenda</h2>
+          <div class="legcolors">
+            <label for="colors">Máximo de cores</label>
+            <div class="stepper">
+              <button type="button" data-step="-1" aria-label="Menos uma cor">−</button>
+              <input type="number" id="colors" min="2" max="40" value="12" inputmode="numeric">
+              <button type="button" data-step="1" aria-label="Mais uma cor">+</button>
+            </div>
+          </div>
+        </div>
         <p class="note">"Comprar" é o número de meadas DMC de 8 m, já com margem de desperdício. Desmarque uma cor para a tirar do gráfico: os pontos dela passam para a cor mais próxima das que ficam.</p>
         <div class="scroll"><table id="legend"></table></div>
         <div class="buttons">
@@ -117,6 +127,9 @@
       </div>
     </div>
 
+    </div>
+  </div>
+  <div id="pChart" role="tabpanel" aria-labelledby="tabChart" hidden>
     <div class="chartbar">
       <h2>Gráfico</h2>
       <div class="seg" role="group" aria-label="Modo do gráfico">
@@ -147,7 +160,8 @@
     </div>
     <div class="chartwrap"><canvas id="chart"></canvas></div>
     <p class="hint">Linhas grossas a cada 10 pontos. As setas vermelhas marcam o centro, onde é melhor começar.</p>
-  </section>
+  </div>
+
 </main>
 
 <dialog id="editor" aria-labelledby="edTitle">
@@ -172,12 +186,6 @@
         <span class="lbl">Forma</span>
         <div class="chips"><button data-s="rect">Retângulo</button><button data-s="circle">Círculo / oval</button></div>
       </div>
-      <div class="field">
-        <span class="lbl">Fundo</span>
-        <div class="chips"><button id="pickBtn" aria-pressed="false">Conta-gotas</button><button id="pickClear">Limpar cores</button></div>
-        <div class="samples" id="samples"></div>
-        <small class="note" id="pickHint">Ative o conta-gotas e clique nas zonas do fundo. Pode escolher várias cores.</small>
-      </div>
       <div class="chips"><button id="rotBtn">Rodar 90°</button><button id="fullBtn">Imagem inteira</button></div>
       <p class="note" id="cropInfo"></p>
     </div>
@@ -186,13 +194,24 @@
 </dialog>
 
 
+<dialog id="priceDlg" aria-labelledby="priceTitle">
+  <form method="dialog" id="priceForm">
+    <h2 id="priceTitle">Preço da meada</h2>
+    <div class="field">
+      <label for="price">Preço por meada (€)</label>
+      <input type="number" id="price" min="0" step="0.05" value="1.20" inputmode="decimal">
+    </div>
+    <div class="edfoot pricefoot"><button value="ok" class="primary">Guardar</button><button value="cancel" formnovalidate>Cancelar</button></div>
+  </form>
+</dialog>
+
 <div id="print"></div>
 
 <footer class="wrap foot">
   Cores DMC: <a href="https://github.com/makebead/craft-color-codes">craft-color-codes</a> by <a href="https://makebead.com/">MakeBead</a>, CC BY 4.0. As cores no ecrã são aproximadas; confirme com a carta de cores real.
 </footer>
 
-<script src="dmc.js"></script>
-<script src="app.js"></script>
+<script src="dmc.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

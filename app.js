@@ -44,7 +44,7 @@ const nearestDMC = l => { let best = null, bd = 1e9; for (const c of PAL) { cons
 const luma = rgb => rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
 
 /* ---------- estado ---------- */
-let edits = { key: '', arr: null, undo: [] }, tool = 'none';
+let edits = { key: '', arr: null, undo: [] }, tool = 'none', editsNote = false;
 let img = null, pat = null, base = null, removed = new Set(), mode = 'both', zoom = 16;
 const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '0', dither: false, clean: true };
 try { Object.assign(S, JSON.parse(localStorage.getItem('pontocruz') || '{}')); } catch (e) {}
@@ -56,9 +56,9 @@ function syncLabels() {
   const nc = +$('colors').value;
   document.querySelector('[data-step="-1"]').disabled = nc <= 2;
   document.querySelector('[data-step="1"]').disabled = nc >= 40;
-  const t = +$('bgTol').value;
-  $('bgOut').textContent = t ? 'tolerância ' + t : 'desligado';
-  $('sizeLabel').textContent = $('sizeMode').value === 'cm' ? 'Largura (cm)' : 'Largura (pontos)';
+  const tl = +$('bgTol').value;
+  $('bgOut').textContent = tl ? t('bg.tol', { n: tl }) : t('bg.off');
+  $('sizeLabel').textContent = t($('sizeMode').value === 'cm' ? 'lbl.width.cm' : 'lbl.width.st');
 }
 $('sizeMode').addEventListener('change', () => {
   const c = fabricCount(), v = +$('sizeVal').value;
@@ -128,7 +128,7 @@ function drawCrop() {
   document.querySelectorAll('[data-r]').forEach(e => e.classList.toggle('on', e.dataset.r === ratio));
   document.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('on', e.dataset.s === shape));
   const pxw = Math.round(crop.w * src.width), pxh = Math.round(crop.h * src.height);
-  $('cropInfo').textContent = `Recorte: ${pxw} × ${pxh} px`;
+  $('cropInfo').textContent = t('crop.info', { w: pxw, h: pxh });
 }
 function load(file) {
   if (!file || !file.type.startsWith('image/')) return;
@@ -327,7 +327,7 @@ function run() {
   if (edits.key !== key) {
     const had = edits.arr && edits.arr.some(v => v);
     edits = { key, arr: new Uint8Array(n), undo: [] };
-    $('editNote').textContent = had ? 'As edições à mão foram limpas porque o recorte ou o tamanho mudou.' : '';
+    editsNote = had; $('editNote').textContent = had ? t('note.editsCleared') : '';
   }
   const full = assign(pal), cnt = new Array(pal.length).fill(0);
   for (let c = 0; c < n; c++) if (full[c] >= 0) cnt[full[c]]++;
@@ -440,31 +440,31 @@ function meters(stitches) {
 }
 const skeins = stitches => Math.max(1, Math.ceil(meters(stitches) / 8)); // meada DMC: 8 m
 const price = () => Math.max(0, parseFloat(String($('price').value).replace(',', '.')) || 0);
-const eur = v => v.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
-const fmt = n => n.toLocaleString('pt-PT');
+const eur = v => v.toLocaleString(LANG, { style: 'currency', currency: 'EUR' });
+const fmt = n => n.toLocaleString(LANG);
 
 function render() {
   const { W, H, colors, count } = pat;
   const total = colors.reduce((s, c) => s + c.count, 0);
-  const cm = v => (v * 2.54 / count).toLocaleString('pt-PT', { maximumFractionDigits: 1 });
+  const cm = v => (v * 2.54 / count).toLocaleString(LANG, { maximumFractionDigits: 1 });
   const nSk = colors.reduce((s, c) => s + skeins(c.count), 0);
-  const m1 = v => v.toLocaleString('pt-PT', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const m1 = v => v.toLocaleString(LANG, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   $('summary').innerHTML = [
-    [`${W} × ${H}`, 'pontos'], [`${cm(W)} × ${cm(H)} cm`, 'tamanho bordado'],
-    [colors.length, 'cores DMC'], [fmt(total), 'pontos a bordar'],
-    [nSk, 'meadas a comprar']
+    [`${W}<i>×</i>${H}`, t('sum.stitches')], [`${cm(W)}<i>×</i>${cm(H)}<small>cm</small>`, t('sum.size')],
+    [colors.length, t('sum.colors')], [fmt(total), t('sum.toStitch')],
+    [nSk, t('sum.skeins')]
   ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('') +
-    `<div class="cost"><b>${eur(nSk * price())} <button id="editPrice" type="button" aria-label="Editar o preço da meada" title="Editar o preço da meada">✎</button></b><span>custo estimado · ${eur(price())}/meada</span></div>`;
+    `<div class="cost"><b>${eur(nSk * price())} <button id="editPrice" type="button" aria-label="${esc(t('aria.editPrice'))}" title="${esc(t('aria.editPrice'))}">✎</button></b><span>${esc(t('sum.cost'))}<br>${esc(t('sum.perSkein', { p: eur(price()) }))}</span></div>`;
   const one = colors.length <= 1;
   const sw = c => `<span class="sw" style="background:${c.hex};color:${c.dark ? '#fff' : '#111'}">${esc(c.sym)}</span>`;
-  $('legend').innerHTML = '<thead><tr><th>Manter</th><th></th><th>DMC</th><th>Nome</th><th>Pontos</th><th>Meada (m)</th><th>Comprar</th><th>Custo</th></tr></thead><tbody>' + colors.map(c =>
-    `<tr><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" checked ${one ? 'disabled' : ''} aria-label="Manter DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td><td class="n">${fmt(c.count)}</td><td class="n">${m1(meters(c.count))}</td><td class="n"><b>${skeins(c.count)}</b></td><td class="n">${eur(skeins(c.count) * price())}</td></tr>`).join('') +
+  $('legend').innerHTML = `<thead><tr><th>${t('th.keep')}</th><th></th><th>DMC</th><th>${t('th.name')}</th><th>${t('th.stitches')}</th><th>${t('th.length')}</th><th>${t('th.skeins')}</th><th>${t('th.cost')}</th></tr></thead><tbody>` + colors.map(c =>
+    `<tr><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" checked ${one ? 'disabled' : ''} aria-label="${esc(t('aria.keep', { c: c.code }))}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td><td class="n">${fmt(c.count)}</td><td class="n">${m1(meters(c.count))}</td><td class="n"><b>${skeins(c.count)}</b></td><td class="n">${eur(skeins(c.count) * price())}</td></tr>`).join('') +
     pat.removedList.map(c =>
-    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="Repor DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.to ? `→ substituída por <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : 'removida'}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`).join('') +
-    `</tbody><tfoot><tr><td></td><td></td><td colspan="2"><b>Linhas</b></td><td class="n">${fmt(total)}</td><td class="n">${m1(colors.reduce((s, c) => s + meters(c.count), 0))}</td><td class="n"><b>${nSk}</b></td><td class="n">${eur(nSk * price())}</td></tr>` +
-    `<tr class="total"><td></td><td></td><td colspan="5"><b>Custo das linhas</b></td><td class="n"><b>${eur(nSk * price())}</b></td></tr></tfoot>`;
+    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="${esc(t('aria.restore', { c: c.code }))}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.to ? `${esc(t('leg.replaced'))} <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : esc(t('leg.removed'))}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td></td><td></td><td colspan="2"><b>${esc(t('leg.threads'))}</b></td><td class="n">${fmt(total)}</td><td class="n">${m1(colors.reduce((s, c) => s + meters(c.count), 0))}</td><td class="n"><b>${nSk}</b></td><td class="n">${eur(nSk * price())}</td></tr>` +
+    `<tr class="total"><td></td><td></td><td colspan="5"><b>${esc(t('leg.threadCost'))}</b></td><td class="n"><b>${eur(nSk * price())}</b></td></tr></tfoot>`;
   $('resetBtn').hidden = !pat.removedList.length;
-  $('resetBtn').textContent = `Repor todas as cores (${pat.removedList.length} removida${pat.removedList.length > 1 ? 's' : ''})`;
+  $('resetBtn').textContent = pat.removedList.length > 1 ? t('btn.reset.many', { n: pat.removedList.length }) : t('btn.reset.one');
   drawPreview(); drawChart();
   $('result').hidden = false; $('summary').hidden = false; $('tabChart').disabled = false;
 }
@@ -576,7 +576,7 @@ function download(blob, name) {
 $('pngBtn').addEventListener('click', () => {
   const cv = document.createElement('canvas'), { W, H } = pat;
   paintChart(cv, Math.max(8, Math.min(24, Math.floor(Math.sqrt(15e6 / (W * H))))), 0, 0, W, H);
-  cv.toBlob(b => download(b, 'grafico-ponto-cruz.png'));
+  cv.toBlob(b => download(b, t('file.png')));
 });
 $('legend').addEventListener('change', e => {
   const b = e.target.closest('.keep'); if (!b || !base) return;
@@ -585,25 +585,33 @@ $('legend').addEventListener('change', e => {
 });
 $('resetBtn').addEventListener('click', () => { removed.clear(); if (base) build(); });
 $('csvBtn').addEventListener('click', () => {
-  const p = price(), num = v => v.toLocaleString('pt-PT', { maximumFractionDigits: 2 });
-  const rows = [['Símbolo', 'DMC', 'Nome', 'Hex', 'Pontos', 'Meada (m)', 'Meadas a comprar', 'Custo (€)']]
+  const p = price(), num = v => v.toLocaleString(LANG, { maximumFractionDigits: 2 });
+  const rows = [[t('csv.symbol'), 'DMC', t('th.name'), 'Hex', t('th.stitches'), t('th.length'), t('th.skeins'), t('csv.cost')]]
     .concat(pat.colors.map(c => [c.sym, c.code, c.name, c.hex, c.count, num(meters(c.count)), skeins(c.count), num(skeins(c.count) * p)]));
   const nSk = pat.colors.reduce((s, c) => s + skeins(c.count), 0);
-  rows.push(['', '', 'Linhas', '', '', '', nSk, num(nSk * p)]);
-  download(new Blob(['\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')], { type: 'text/csv' }), 'legenda-ponto-cruz.csv');
+  rows.push(['', '', t('leg.threads'), '', '', '', nSk, num(nSk * p)]);
+  download(new Blob(['\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(LANG === 'en-GB' ? ',' : ';')).join('\n')], { type: 'text/csv' }), t('file.csv'));
 });
 
 // impressão: 1.ª página com resumo e legenda, depois o gráfico em blocos de 50 × 60
 $('printBtn').addEventListener('click', () => {
   const { W, H } = pat, MW = 60, MH = 80, pages = [];
   const nx = Math.ceil(W / MW), ny = Math.ceil(H / MH), BW = Math.ceil(W / nx), BH = Math.ceil(H / ny);
-  pages.push(`<div class="pg"><h3>Gráfico de ponto cruz</h3>${$('summary').outerHTML.replace('id="summary"', '')}<img src="${$('preview').toDataURL()}" style="max-width:60%;margin:8px 0"><table>${$('legend').innerHTML}</table></div>`);
+  pages.push(`<div class="pg"><h3>${esc(t('print.title'))}</h3>${$('summary').outerHTML.replace('id="summary"', '')}<img src="${$('preview').toDataURL()}" style="max-width:60%;margin:8px 0"><table>${$('legend').innerHTML}</table></div>`);
   for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
     const x0 = bx * BW, y0 = by * BH, w = Math.min(BW, W - x0), h = Math.min(BH, H - y0), cv = document.createElement('canvas');
     paintChart(cv, 24, x0, y0, w, h);
-    pages.push(`<div class="pg"><h3>Gráfico ${pages.length} de ${nx * ny} · colunas ${x0 + 1}–${x0 + w}, linhas ${y0 + 1}–${y0 + h}</h3><img src="${cv.toDataURL()}" style="width:${(cv.width / (MW * 24 + 2 * 43.2) * 100).toFixed(1)}%"></div>`);
+    pages.push(`<div class="pg"><h3>${esc(t('print.page', { i: pages.length, n: nx * ny, c1: x0 + 1, c2: x0 + w, r1: y0 + 1, r2: y0 + h }))}</h3><img src="${cv.toDataURL()}" style="width:${(cv.width / (MW * 24 + 2 * 43.2) * 100).toFixed(1)}%"></div>`);
   }
   $('print').innerHTML = pages.join('');
   setTimeout(() => window.print(), 300);
+});
+
+// mudar de língua: refaz os textos gerados pelo app
+document.addEventListener('langchange', () => {
+  syncLabels();
+  if (src) drawCrop();
+  $('editNote').textContent = editsNote ? t('note.editsCleared') : '';
+  if (pat) render();
 });
 }

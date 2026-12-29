@@ -36,6 +36,8 @@
 
   // marca d'água no canto, como nos GIFs
   const m = document.createElement('div');
-  m.className = 'marca'; m.setAttribute('aria-hidden', 'true'); m.textContent = '♡ Vovó Bordados ♡';
+  m.className = 'marca'; m.setAttribute('aria-hidden', 'true');
+  const mark = () => { m.textContent = typeof t === 'function' ? t('brega.mark') : '♡ Vovó Bordados ♡'; };
+  mark(); document.addEventListener('langchange', mark);
   document.body.append(m);
 }

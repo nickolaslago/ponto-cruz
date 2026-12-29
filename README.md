@@ -14,10 +14,14 @@ Tudo corre no navegador: a imagem nunca é enviada para nenhum servidor.
 - Pincel para marcar pontos como "não bordar" ou "bordar" diretamente no gráfico, com desfazer
 - Remover cores pela legenda (os pontos passam para a cor mais próxima)
 - Pontilhado opcional para fotos e limpeza de pontos soltos
-- Legenda com símbolo, código DMC, nome, pontos, metros de linha, meadas a comprar e custo
+- Legenda com símbolo, código DMC, nome, pontos, metros de linha, quantidade de meadas e custo
 - Preço por meada editável no resumo, para calcular o custo das linhas
 - Gráfico a cores, só símbolos ou só cores, com linhas a cada 10 pontos e marcas do centro
 - Exporta PNG do gráfico, CSV da legenda e imprime/guarda em PDF dividido em páginas A4
+
+## Línguas
+
+Português (Brasil), English (UK), Español, Italiano e Français. A língua vem do navegador e pode ser trocada no canto superior direito; as traduções estão em `i18n.js`.
 
 ## Publicar no GitHub Pages
 

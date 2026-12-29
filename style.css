@@ -56,6 +56,22 @@ h2{font-size:18px;margin:0 0 10px}
 .legtop h2{margin:0}
 .legcolors{display:flex;align-items:center;gap:10px}
 .legcolors label{font-weight:600;font-size:14px;color:var(--muted)}
+.gear{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;font-size:20px;line-height:1;position:relative}
+.gear.active::after{content:"";position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid #fff}
+.advpanel{display:flex;flex-direction:column;margin:0 0 12px;padding:4px 14px;border:1px solid var(--line);border-radius:12px;background:#fbfaf6}
+.advpanel[hidden]{display:none}
+/* cada opção numa linha: nome e explicação à esquerda, escolhas à direita */
+.advitem{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lbl seg" "txt seg" "warn warn";gap:2px 16px;align-items:center;padding:12px 0;min-width:0}
+.advitem+.advitem{border-top:1px solid var(--line)}
+.advitem .lbl{grid-area:lbl}
+.advitem .seg{grid-area:seg;flex-wrap:nowrap}
+.advitem small{grid-area:txt;color:var(--muted);font-size:12.5px;line-height:1.4}
+.advitem small.warn{grid-area:warn;color:var(--accent)}.advitem small.warn:empty{display:none}
+.advitem .seg button{min-height:38px;padding:6px 12px;font-size:14px;white-space:nowrap}
+@media(max-width:700px){.advitem{grid-template-columns:minmax(0,1fr);grid-template-areas:"lbl" "seg" "txt" "warn";gap:6px}.advitem .seg{flex-wrap:wrap}}
+.advbottom{display:flex;justify-content:flex-end;padding:0 0 12px}
+.advbottom button{min-height:38px;font-size:14px}
+.gear[aria-expanded=true]{background:var(--ink);color:#fff}
 .stepper{display:inline-flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:999px;background:#f6f3ec}
 .stepper:focus-within{border-color:#f0a49f;box-shadow:0 0 0 3px rgba(196,48,43,.15)}
 .stepper button{width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:18px;font-weight:600;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.14);transition:background .15s,color .15s}

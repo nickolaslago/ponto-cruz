@@ -169,6 +169,15 @@ tr:nth-child(even) td{background:#fff3fa}
 .stepper input[type=number]{color:var(--accent);font-family:"Dancing Script",cursive;font-size:26px}
 .legcolors label{color:var(--deep)}
 
+/* ---------- ajustes avançados ---------- */
+.gear{background:linear-gradient(135deg,#b98cff,#9b2bd6);color:#fff;border:2px solid var(--gold2);box-shadow:0 0 8px rgba(185,140,255,.7)}
+.gear:hover{background:linear-gradient(135deg,#ff4fa3,#e0218a);border-color:#fff}
+.gear.active::after{background:var(--gold2);border-color:#fff}
+.advpanel{border:2px dashed var(--rosa);border-radius:18px;background:rgba(255,240,248,.7)}
+.advitem .lbl{color:var(--deep)}
+.advitem+.advitem{border-top:1px dotted var(--rosa)}
+.gear[aria-expanded=true]{background:linear-gradient(135deg,#ff4fa3,#e0218a);border-color:#fff}
+
 /* ---------- preço no resumo ---------- */
 #editPrice{background:linear-gradient(#fff,#ffe3f3);color:var(--accent);border:2px solid var(--gold2);box-shadow:0 0 8px rgba(255,213,74,.7)}
 #editPrice:hover{background:#fff;color:var(--deep)}

@@ -13,6 +13,7 @@ Tudo corre no navegador: a imagem nunca é enviada para nenhum servidor.
 - Separadores "Imagem e cores" e "Gráfico", com resumo sempre visível
 - Pincel para marcar pontos como "não bordar" ou "bordar" diretamente no gráfico, com desfazer
 - Remover cores pela legenda (os pontos passam para a cor mais próxima)
+- Ajustes avançados de cores (botão ⚙ ao lado do máximo de cores): usar exatamente o máximo em cores DMC, tirar cores com poucos pontos e juntar cores parecidas
 - Pontilhado opcional para fotos e limpeza de pontos soltos
 - Legenda com símbolo, código DMC, nome, pontos, metros de linha, quantidade de meadas e custo
 - Preço por meada editável no resumo, para calcular o custo das linhas

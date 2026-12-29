@@ -10,6 +10,8 @@ const LANGS = [
 
 const I18N = {
   'pt-BR': {
+    'adv.qty': "Quantidade de cores", 'adv.qty.upto': "Até o máximo", 'adv.qty.exact': "Exatamente o máximo", 'adv.qty.d': "Duas cores da imagem podem virar a mesma linha DMC. Com \"exatamente\", o app procura outras até chegar ao número escolhido.", 'adv.min': "Tirar cores com poucos pontos", 'adv.min.d2': "Evita comprar uma meada inteira para poucos pontos. Os pontos dessas cores passam para a cor mais parecida.", 'adv.merge': "Juntar cores parecidas", 'adv.merge.d': "Junta cores que quase não se distinguem a olho (por exemplo, dois verdes muito próximos) e fica com a mais usada. Não tem a ver com a ordem dos números DMC.", 'adv.no': "Não", 'adv.little': "Pouco", 'adv.medium': "Médio", 'adv.lot': "Muito",
+    'adv.open': "Ajustes avançados de cores", 'adv.notEnough': "Esta imagem só permite {n} cores DMC diferentes com estes ajustes.", 'adv.reset': "Restaurar padrões", 'leg.fewer': "menos de {n} pontos",
     'foot.by': 'Criado por', 'foot.about': 'Dados, automação e projetos feitos com carinho.', 'foot.coffee': 'Me pague um café', 'foot.coffeeNote': 'O site é grátis. Se ele te ajudou, um cafezinho ajuda a mantê-lo no ar.',
     'meta.title': 'Ponto cruz: imagem para gráfico',
     'meta.desc': 'Transforma uma imagem em um gráfico de ponto cruz com cores DMC, legenda, contagem de pontos e meadas. Tudo roda no navegador.',
@@ -57,6 +59,8 @@ const I18N = {
   },
 
   'en-GB': {
+    'adv.qty': "Number of colours", 'adv.qty.upto': "Up to the maximum", 'adv.qty.exact': "Exactly the maximum", 'adv.qty.d': "Two colours in the picture can turn into the same DMC thread. With \"exactly\", the app looks for others until it reaches the number you chose.", 'adv.min': "Remove colours with few stitches", 'adv.min.d2': "Saves buying a whole skein for a handful of stitches. Those stitches move to the most similar colour.", 'adv.merge': "Merge similar colours", 'adv.merge.d': "Merges colours the eye can barely tell apart (for example, two very close greens) and keeps the one used most. It has nothing to do with the order of DMC numbers.", 'adv.no': "No", 'adv.little': "A little", 'adv.medium': "Medium", 'adv.lot': "A lot",
+    'adv.open': "Advanced colour settings", 'adv.notEnough': "With these settings this picture only allows {n} different DMC colours.", 'adv.reset': "Restore defaults", 'leg.fewer': "fewer than {n} stitches",
     'foot.by': 'Made by', 'foot.about': 'Data, automation and projects made with love.', 'foot.coffee': 'Buy me a coffee', 'foot.coffeeNote': 'This site is free. If it helped you, a coffee helps keep it running.',
     'meta.title': 'Cross stitch: picture to pattern',
     'meta.desc': 'Turns a picture into a cross stitch pattern with DMC colours, key, stitch count and skeins. Everything runs in your browser.',
@@ -104,6 +108,8 @@ const I18N = {
   },
 
   'es-ES': {
+    'adv.qty': "Cantidad de colores", 'adv.qty.upto': "Hasta el máximo", 'adv.qty.exact': "Exactamente el máximo", 'adv.qty.d': "Dos colores de la imagen pueden convertirse en el mismo hilo DMC. Con \"exactamente\", la app busca otros hasta llegar al número elegido.", 'adv.min': "Quitar colores con pocas puntadas", 'adv.min.d2': "Evita comprar una madeja entera para pocas puntadas. Esas puntadas pasan al color más parecido.", 'adv.merge': "Unir colores parecidos", 'adv.merge.d': "Une colores que a simple vista casi no se distinguen (por ejemplo, dos verdes muy cercanos) y se queda con el más usado. No tiene que ver con el orden de los números DMC.", 'adv.no': "No", 'adv.little': "Poco", 'adv.medium': "Medio", 'adv.lot': "Mucho",
+    'adv.open': "Ajustes avanzados de color", 'adv.notEnough': "Con estos ajustes, esta imagen solo permite {n} colores DMC distintos.", 'adv.reset': "Restaurar valores", 'leg.fewer': "menos de {n} puntadas",
     'foot.by': 'Creado por', 'foot.about': 'Datos, automatización y proyectos hechos con cariño.', 'foot.coffee': 'Invítame a un café', 'foot.coffeeNote': 'Esta web es gratuita. Si te ha ayudado, un cafecito ayuda a mantenerla.',
     'meta.title': 'Punto de cruz: de imagen a patrón',
     'meta.desc': 'Convierte una imagen en un patrón de punto de cruz con colores DMC, leyenda, recuento de puntadas y madejas. Todo funciona en el navegador.',
@@ -151,6 +157,8 @@ const I18N = {
   },
 
   'it-IT': {
+    'adv.qty': "Quantità di colori", 'adv.qty.upto': "Fino al massimo", 'adv.qty.exact': "Esattamente il massimo", 'adv.qty.d': "Due colori dell’immagine possono diventare lo stesso filo DMC. Con \"esattamente\", l’app ne cerca altri fino a raggiungere il numero scelto.", 'adv.min': "Togli i colori con pochi punti", 'adv.min.d2': "Evita di comprare una matassa intera per pochi punti. Quei punti passano al colore più simile.", 'adv.merge': "Unisci i colori simili", 'adv.merge.d': "Unisce i colori che a occhio quasi non si distinguono (per esempio, due verdi molto vicini) e tiene quello più usato. Non c’entra con l’ordine dei numeri DMC.", 'adv.no': "No", 'adv.little': "Poco", 'adv.medium': "Medio", 'adv.lot': "Molto",
+    'adv.open': "Impostazioni avanzate dei colori", 'adv.notEnough': "Con queste impostazioni, questa immagine consente solo {n} colori DMC diversi.", 'adv.reset': "Ripristina predefiniti", 'leg.fewer': "meno di {n} punti",
     'foot.by': 'Creato da', 'foot.about': 'Dati, automazione e progetti fatti con amore.', 'foot.coffee': 'Offrimi un caffè', 'foot.coffeeNote': 'Il sito è gratuito. Se ti è stato utile, un caffè aiuta a tenerlo in vita.',
     'meta.title': 'Punto croce: da immagine a schema',
     'meta.desc': 'Trasforma un’immagine in uno schema a punto croce con colori DMC, legenda, conteggio dei punti e matasse. Funziona tutto nel browser.',
@@ -198,6 +206,8 @@ const I18N = {
   },
 
   'fr-FR': {
+    'adv.qty': "Nombre de couleurs", 'adv.qty.upto': "Jusqu’au maximum", 'adv.qty.exact': "Exactement le maximum", 'adv.qty.d': "Deux couleurs de l’image peuvent devenir le même fil DMC. Avec « exactement », l’app en cherche d’autres jusqu’à atteindre le nombre choisi.", 'adv.min': "Retirer les couleurs à peu de points", 'adv.min.d2': "Évite d’acheter une échevette entière pour quelques points. Ces points passent à la couleur la plus proche.", 'adv.merge': "Regrouper les couleurs proches", 'adv.merge.d': "Regroupe les couleurs que l’œil distingue à peine (par exemple, deux verts très proches) et garde la plus utilisée. Cela n’a rien à voir avec l’ordre des numéros DMC.", 'adv.no': "Non", 'adv.little': "Un peu", 'adv.medium': "Moyen", 'adv.lot': "Beaucoup",
+    'adv.open': "Réglages avancés des couleurs", 'adv.notEnough': "Avec ces réglages, cette image ne permet que {n} couleurs DMC différentes.", 'adv.reset': "Rétablir les réglages", 'leg.fewer': "moins de {n} points",
     'foot.by': 'Créé par', 'foot.about': 'Données, automatisation et projets faits avec amour.', 'foot.coffee': 'Offrez-moi un café', 'foot.coffeeNote': 'Ce site est gratuit. S’il vous a aidé, un petit café aide à le faire vivre.',
     'meta.title': 'Point de croix : de l’image à la grille',
     'meta.desc': 'Transforme une image en grille de point de croix avec couleurs DMC, légende, nombre de points et échevettes. Tout fonctionne dans le navigateur.',

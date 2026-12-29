@@ -300,7 +300,7 @@ function run() {
   const step = Math.max(1, Math.floor(idx.length / 20000));
   const pts = []; for (let i = 0; i < idx.length; i += step) pts.push(L[idx[i]]);
   const K = clampColors($('colors').value);
-  const exact = $('advExact').checked, minDelta = +$('advDelta').value;
+  const exact = !!S.advExact, minDelta = +S.advDelta || 0;
   const paletteFor = k => {
     k = Math.min(k, pts.length); if (!k) return [];
     const rnd = rng(7), cen = [pts[Math.floor(rnd() * pts.length)].slice()];
@@ -410,7 +410,7 @@ function build() {
   const { W, H, n, pal, full, cnt, count } = base;
   // mínimo de pontos por cor: cores abaixo do mínimo saem e os pontos vão para a mais próxima;
   // repete porque, ao sair uma cor, as outras ganham pontos
-  const minSt = Math.max(0, Math.round(+$('advMin').value || 0));
+  const minSt = Math.max(0, Math.round(+S.advMin || 0));
   auto.clear();
   let kept, out, kc, g0;
   for (let pass = 0; pass < 10; pass++) {
@@ -498,13 +498,13 @@ function render() {
   $('legend').innerHTML = `<thead><tr><th>${t('th.keep')}</th><th></th><th>DMC</th><th>${t('th.name')}</th><th>${t('th.stitches')}</th><th>${t('th.length')}</th><th>${t('th.skeins')}</th><th>${t('th.cost')}</th></tr></thead><tbody>` + colors.map(c =>
     `<tr><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" checked ${one ? 'disabled' : ''} aria-label="${esc(t('aria.keep', { c: c.code }))}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td><td class="n">${fmt(c.count)}</td><td class="n">${m1(meters(c.count))}</td><td class="n"><b>${skeins(c.count)}</b></td><td class="n">${eur(skeins(c.count) * price())}</td></tr>`).join('') +
     pat.removedList.map(c =>
-    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="${esc(t('aria.restore', { c: c.code }))}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.auto ? esc(t('leg.fewer', { n: fmt(Math.round(+$('advMin').value)) })) + ' · ' : ''}${c.to ? `${esc(t('leg.replaced'))} <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : esc(t('leg.removed'))}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`).join('') +
+    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="${esc(t('aria.restore', { c: c.code }))}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.auto ? esc(t('leg.fewer', { n: fmt(+S.advMin || 0) })) + ' · ' : ''}${c.to ? `${esc(t('leg.replaced'))} <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : esc(t('leg.removed'))}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`).join('') +
     `</tbody><tfoot><tr><td></td><td></td><td colspan="2"><b>${esc(t('leg.threads'))}</b></td><td class="n">${fmt(total)}</td><td class="n">${m1(colors.reduce((s, c) => s + meters(c.count), 0))}</td><td class="n"><b>${nSk}</b></td><td class="n">${eur(nSk * price())}</td></tr>` +
     `<tr class="total"><td></td><td></td><td colspan="5"><b>${esc(t('leg.threadCost'))}</b></td><td class="n"><b>${eur(nSk * price())}</b></td></tr></tfoot>`;
   $('resetBtn').hidden = !pat.removedList.length;
   $('resetBtn').textContent = pat.removedList.length > 1 ? t('btn.reset.many', { n: pat.removedList.length }) : t('btn.reset.one');
   drawPreview(); drawChart();
-  if ($('advDlg').open) drawAdvList();
+  $('advNote').textContent = palNote;
   $('result').hidden = false; $('summary').hidden = false; $('tabChart').disabled = false;
 }
 
@@ -629,50 +629,37 @@ function toggleColor(code, keep) {
   build();
 }
 
-/* ---------- ajustes avançados de cores ---------- */
-['advExact', 'advMin', 'advDelta'].forEach(k => {
-  const e = $(k);
-  if (S[k] !== undefined) { if (e.type === 'checkbox') e.checked = !!S[k]; else e.value = S[k]; }
-});
+/* ---------- ajustes avançados de cores (painel dentro da legenda) ---------- */
+const ADV = { exact: () => (S.advExact ? 1 : 0), min: () => +S.advMin || 0, delta: () => +S.advDelta || 0 };
+// valores guardados de versões anteriores passam para a opção mais próxima
+const nearestOpt = (v, opts) => opts.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+S.advMin = String(nearestOpt(+S.advMin || 0, [0, 50, 100, 200])); S.advDelta = String(nearestOpt(+S.advDelta || 0, [0, 5, 9, 14]));
 function syncAdv() {
-  const d = +$('advDelta').value;
-  $('advDeltaOut').textContent = d ? d : t('bg.off');
-  const on = $('advExact').checked || +$('advMin').value > 0 || d > 0;
-  $('advBtn').classList.toggle('active', on);
+  document.querySelectorAll('[data-adv]').forEach(g => {
+    const cur = ADV[g.dataset.adv]();
+    g.querySelectorAll('button').forEach(b => { const on = +b.dataset.v === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  });
+  const active = ADV.exact() || ADV.min() || ADV.delta();
+  $('advBtn').classList.toggle('active', !!active);
+  $('advNote').textContent = palNote;
 }
-let advTimer;
-['advExact', 'advMin', 'advDelta'].forEach(k => $(k).addEventListener('input', () => {
-  const e = $(k); S[k] = e.type === 'checkbox' ? e.checked : e.value;
+document.querySelectorAll('[data-adv]').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = g.dataset.adv, v = +b.dataset.v;
+  if (k === 'exact') S.advExact = !!v; else if (k === 'min') S.advMin = String(v); else S.advDelta = String(v);
   try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (err) {}
   syncAdv();
-  clearTimeout(advTimer);
-  // o mínimo de pontos só refaz a legenda; as outras opções escolhem a paleta de novo
-  advTimer = setTimeout(k === 'advMin' ? () => { if (base) build(); } : run, 250);
+  // tirar cores com poucos pontos só refaz a legenda; as outras escolhem a paleta de novo
+  if (k === 'min') { if (base) build(); } else run();
 }));
-$('advBtn').addEventListener('click', () => { drawAdvList(); $('advDlg').showModal(); });
-$('advClose').addEventListener('click', () => $('advDlg').close());
+$('advBtn').addEventListener('click', () => {
+  const p = $('advPanel'); p.hidden = !p.hidden;
+  $('advBtn').setAttribute('aria-expanded', !p.hidden);
+});
 $('advReset').addEventListener('click', () => {
-  $('advExact').checked = false; $('advMin').value = 0; $('advDelta').value = 0;
   Object.assign(S, { advExact: false, advMin: '0', advDelta: '0' });
   try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (err) {}
   removed.clear(); forced.clear(); syncAdv(); run();
-});
-// lista de cores na janela: todas as que a imagem pede, com o estado de cada uma
-function drawAdvList() {
-  if (!pat) { $('advList').innerHTML = ''; $('advCount').textContent = ''; return; }
-  const chip = (c, on, why) => `<button type="button" class="advchip${on ? '' : ' off'}" data-code="${esc(c.code)}" aria-pressed="${on}" title="${esc(c.code + ' ' + c.name)}"
-      aria-label="${esc(t(on ? 'aria.keep' : 'aria.restore', { c: c.code }))}"><span class="sw" style="background:${c.hex};color:${c.dark ? '#fff' : '#111'}">${esc(c.sym)}</span>
-      <span class="ac"><b>${esc(c.code)}</b><small>${esc(why)}</small></span></button>`;
-  $('advList').innerHTML = pat.colors.map(c => chip(c, true, t('adv.stitches', { n: fmt(c.count) }))).join('') +
-    pat.removedList.map(c => chip(c, false, c.auto ? t('leg.fewer', { n: fmt(Math.round(+$('advMin').value)) }) : t('leg.removed'))).join('');
-  $('advCount').textContent = t('adv.count', { n: pat.colors.length, k: clampColors($('colors').value) });
-  $('advNote').textContent = palNote;
-}
-$('advList').addEventListener('click', e => {
-  const b = e.target.closest('.advchip'); if (!b || !base) return;
-  const on = b.getAttribute('aria-pressed') === 'true';
-  if (on && pat.colors.length <= 1) return;
-  toggleColor(b.dataset.code, !on);
 });
 syncAdv();
 $('csvBtn').addEventListener('click', () => {

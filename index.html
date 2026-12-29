@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=29">
-<link rel="stylesheet" href="brega.css?v=29">
+<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="brega.css?v=34">
 </head>
 <body>
 <header class="top">
@@ -120,8 +120,40 @@
               <input type="number" id="colors" min="2" max="40" value="12" inputmode="numeric">
               <button type="button" data-step="1" aria-label="Mais uma cor" data-i18n-aria="aria.moreColor">+</button>
             </div>
-            <button type="button" id="advBtn" class="gear" aria-label="Ajustes avançados de cores" data-i18n-aria="adv.open" data-i18n-title="adv.open" title="Ajustes avançados de cores">⚙</button>
+            <button type="button" id="advBtn" class="gear" aria-expanded="false" aria-controls="advPanel" aria-label="Ajustes avançados de cores" data-i18n-aria="adv.open" data-i18n-title="adv.open" title="Ajustes avançados de cores">⚙</button>
           </div>
+        </div>
+        <div class="advpanel" id="advPanel" hidden>
+          <div class="advitem">
+            <span class="lbl" data-i18n="adv.qty">Quantidade de cores</span>
+            <div class="seg" role="group" data-adv="exact">
+              <button type="button" data-v="0" data-i18n="adv.qty.upto">Até o máximo</button>
+              <button type="button" data-v="1" data-i18n="adv.qty.exact">Exatamente o máximo</button>
+            </div>
+            <small data-i18n="adv.qty.d">Duas cores da imagem podem virar a mesma linha DMC. Com "exatamente", o app procura outras até chegar ao número escolhido.</small>
+            <small class="warn" id="advNote"></small>
+          </div>
+          <div class="advitem">
+            <span class="lbl" data-i18n="adv.min">Tirar cores com poucos pontos</span>
+            <div class="seg" role="group" data-adv="min">
+              <button type="button" data-v="0" data-i18n="adv.no">Não</button>
+              <button type="button" data-v="50">&lt; 50</button>
+              <button type="button" data-v="100">&lt; 100</button>
+              <button type="button" data-v="200">&lt; 200</button>
+            </div>
+            <small data-i18n="adv.min.d2">Evita comprar uma meada inteira para poucos pontos. Os pontos dessas cores passam para a cor mais parecida.</small>
+          </div>
+          <div class="advitem">
+            <span class="lbl" data-i18n="adv.merge">Juntar cores parecidas</span>
+            <div class="seg" role="group" data-adv="delta">
+              <button type="button" data-v="0" data-i18n="adv.no">Não</button>
+              <button type="button" data-v="5" data-i18n="adv.little">Pouco</button>
+              <button type="button" data-v="9" data-i18n="adv.medium">Médio</button>
+              <button type="button" data-v="14" data-i18n="adv.lot">Muito</button>
+            </div>
+            <small data-i18n="adv.merge.d">Junta cores que quase não se distinguem a olho (por exemplo, dois verdes muito próximos) e fica com a mais usada. Não tem a ver com a ordem dos números DMC.</small>
+          </div>
+          <div class="advbottom"><button type="button" id="advReset" data-i18n="adv.reset">Restaurar padrões</button></div>
         </div>
         <div class="scroll"><table id="legend"></table></div>
         <div class="buttons">
@@ -209,34 +241,6 @@
   </form>
 </dialog>
 
-<dialog id="advDlg" aria-labelledby="advTitle">
-  <h2 id="advTitle" data-i18n="adv.title">Ajustes avançados de cores</h2>
-  <div class="advgrid">
-    <div class="advopts">
-      <label class="opt" for="advExact">
-        <input type="checkbox" id="advExact">
-        <span><b data-i18n="adv.exact.t">Usar exatamente o máximo em cores DMC</b><small data-i18n="adv.exact.d">Às vezes duas cores da imagem viram a mesma linha DMC e o gráfico fica com menos cores do que o máximo. Com esta opção, o app procura outras cores até chegar ao número escolhido.</small></span>
-      </label>
-      <div class="field advfield">
-        <label for="advMin" data-i18n="adv.min.t">Mínimo de pontos por cor</label>
-        <input type="number" id="advMin" min="0" max="100000" step="10" value="0" inputmode="numeric">
-        <small data-i18n="adv.min.d">Cores com menos pontos saem e os pontos delas vão para a cor mais próxima. 0 = sem mínimo.</small>
-      </div>
-      <div class="field advfield">
-        <label for="advDelta"><span data-i18n="adv.delta.t">Diferença mínima entre cores:</span> <output id="advDeltaOut">desligado</output></label>
-        <input type="range" id="advDelta" min="0" max="20" value="0">
-        <small data-i18n="adv.delta.d">Junta cores DMC muito parecidas (por exemplo, dois verdes quase iguais) e fica com a mais usada.</small>
-      </div>
-    </div>
-    <div class="advcolors">
-      <div class="advhead"><b id="advCount"></b><small data-i18n="adv.listHint">Toque numa cor para tirá-la ou colocá-la de volta.</small></div>
-      <p class="note warn" id="advNote"></p>
-      <div class="advlist" id="advList"></div>
-    </div>
-  </div>
-  <div class="edfoot advfoot"><button id="advReset" data-i18n="adv.reset">Restaurar padrões</button><button id="advClose" class="primary" data-i18n="adv.close">Fechar</button></div>
-</dialog>
-
 <div id="print"></div>
 
 <footer class="wrap foot">
@@ -256,9 +260,9 @@
   <span id="credits">Cores DMC: <a href="https://github.com/makebead/craft-color-codes">craft-color-codes</a> by <a href="https://makebead.com/">MakeBead</a>, CC BY 4.0.</span>
 </footer>
 
-<script src="dmc.js?v=29"></script>
-<script src="i18n.js?v=29"></script>
-<script src="app.js?v=29"></script>
-<script src="brega.js?v=29"></script>
+<script src="dmc.js?v=34"></script>
+<script src="i18n.js?v=34"></script>
+<script src="app.js?v=34"></script>
+<script src="brega.js?v=34"></script>
 </body>
 </html>

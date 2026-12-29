@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=34">
-<link rel="stylesheet" href="brega.css?v=34">
+<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="brega.css?v=36">
 </head>
 <body>
 <header class="top">
@@ -30,17 +30,28 @@
     <button role="tab" id="tabChart" data-tab="pChart" aria-selected="false" tabindex="-1" disabled data-i18n="tab.chart">Gráfico</button>
   </div>
   <div id="pImg" role="tabpanel" aria-labelledby="tabImg">
+  <div class="resume" id="resume" hidden>
+    <img id="resumeImg" alt="">
+    <div class="restext"><b id="resumeText"></b><small data-i18n="proj.resumeHint">Encontramos um projeto salvo neste navegador.</small></div>
+    <div class="resbtns"><button type="button" class="primary" id="resumeBtn" data-i18n="proj.resume">Continuar</button><button type="button" id="discardBtn" data-i18n="proj.discard">Começar de novo</button></div>
+  </div>
   <section class="panel" id="setup">
     <div class="imgcol">
     <div class="imgready" id="imgReady" hidden>
       <canvas id="thumb"></canvas>
       <button id="editBtn" class="primary" data-i18n="btn.edit">Editar imagem</button>
+      <button id="saveProj" type="button"><span aria-hidden="true">💾</span> <span data-i18n="proj.save">Salvar projeto</span></button>
     </div>
     <label class="drop" id="drop">
-      <input type="file" id="file" accept="image/*">
+      <input type="file" id="file" accept="image/*,.pontocruz">
       <span class="first"><b data-i18n="drop.choose">Escolher imagem</b><br><span data-i18n="drop.or">ou arrastar para aqui</span></span>
       <span class="again"><b data-i18n="drop.again">Trocar imagem</b></span>
     </label>
+    <label class="openproj">
+      <input type="file" id="projFile" accept=".pontocruz,application/json">
+      <span aria-hidden="true">📂</span> <span data-i18n="proj.open">Abrir projeto salvo</span>
+    </label>
+    <small class="autohint" data-i18n="proj.autoHint">Seu trabalho fica salvo automaticamente neste navegador.</small>
     </div>
 
     <div class="controls">
@@ -241,6 +252,8 @@
   </form>
 </dialog>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <div id="print"></div>
 
 <footer class="wrap foot">
@@ -260,9 +273,9 @@
   <span id="credits">Cores DMC: <a href="https://github.com/makebead/craft-color-codes">craft-color-codes</a> by <a href="https://makebead.com/">MakeBead</a>, CC BY 4.0.</span>
 </footer>
 
-<script src="dmc.js?v=34"></script>
-<script src="i18n.js?v=34"></script>
-<script src="app.js?v=34"></script>
-<script src="brega.js?v=34"></script>
+<script src="dmc.js?v=36"></script>
+<script src="i18n.js?v=36"></script>
+<script src="app.js?v=36"></script>
+<script src="brega.js?v=36"></script>
 </body>
 </html>

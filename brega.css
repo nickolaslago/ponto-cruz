@@ -82,6 +82,17 @@ h2,.chartbar h2{font-family:"Dancing Script",cursive;font-size:30px;font-weight:
 .imgready{background:#fff0f8;border:2px dotted var(--rosa);border-radius:16px}
 #thumb{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--gold2),0 4px 14px rgba(0,0,0,.25)}
 
+/* ---------- projeto: retomar, salvar, abrir ---------- */
+.resume{border:3px solid transparent;border-radius:22px;
+  background:linear-gradient(#fff8fc,#fff8fc) padding-box,linear-gradient(135deg,var(--gold1),var(--gold2),var(--rosa),var(--lilas)) border-box;
+  box-shadow:0 0 22px rgba(255,122,184,.6);position:relative;z-index:2}
+.resume img{border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--gold2)}
+.restext b{font-family:"Dancing Script",cursive;font-size:24px;color:var(--accent)}
+.restext b::before{content:"🌹 "}
+.openproj{border:2px dotted var(--rosa);border-radius:999px;background:linear-gradient(#fff,#ffe6f3);color:var(--deep)}
+.autohint{color:var(--muted)}
+.toast{background:linear-gradient(135deg,#9b2bd6,#e0218a);border:2px solid var(--gold2);box-shadow:0 0 14px rgba(255,79,163,.7)}
+
 /* ---------- campos ---------- */
 .field label,.lbl{color:var(--deep);font-weight:800}
 .field small,.note,.hint{color:var(--muted)}

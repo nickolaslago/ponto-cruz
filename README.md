@@ -10,6 +10,7 @@ Tudo corre no navegador: a imagem nunca é enviada para nenhum servidor.
 - Reduz a imagem a um máximo de 2 a 40 cores e associa cada uma à linha DMC mais próxima (CIEDE2000, 489 cores)
 - Editor de imagem: recorte com proporções fixas ou livre, forma retangular ou circular/oval, rodar 90°
 - Fundo sem bordar a partir das cores da borda, com sensibilidade ajustável
+- Salvar o projeto num ficheiro `.pontocruz` (imagem + todas as configurações e edições) e abri-lo depois; o último projeto também fica salvo automaticamente no navegador
 - Separadores "Imagem e cores" e "Gráfico", com resumo sempre visível
 - Pincel para marcar pontos como "não bordar" ou "bordar" diretamente no gráfico, com desfazer
 - Remover cores pela legenda (os pontos passam para a cor mais próxima)

@@ -9,12 +9,13 @@ Tudo corre no navegador: a imagem nunca é enviada para nenhum servidor.
 - Tamanho em cm ou em pontos, para Aida 11/14/16/18/20 ou linho 28/32
 - Reduz a imagem a um máximo de 2 a 40 cores e associa cada uma à linha DMC mais próxima (CIEDE2000, 489 cores)
 - Editor de imagem: recorte com proporções fixas ou livre, forma retangular ou circular/oval, rodar 90°
-- Fundo sem bordar automático (cores da borda, aceita gradientes e sombras) ou por conta-gotas, com suavização do contorno
+- Fundo sem bordar a partir das cores da borda, com sensibilidade ajustável
+- Separadores "Imagem e cores" e "Gráfico", com resumo sempre visível
 - Pincel para marcar pontos como "não bordar" ou "bordar" diretamente no gráfico, com desfazer
 - Remover cores pela legenda (os pontos passam para a cor mais próxima)
 - Pontilhado opcional para fotos e limpeza de pontos soltos
 - Legenda com símbolo, código DMC, nome, pontos, metros de linha, meadas a comprar e custo
-- Preço por meada e outros custos (tecido, agulhas…) para calcular o custo do projeto
+- Preço por meada editável no resumo, para calcular o custo das linhas
 - Gráfico a cores, só símbolos ou só cores, com linhas a cada 10 pontos e marcas do centro
 - Exporta PNG do gráfico, CSV da legenda e imprime/guarda em PDF dividido em páginas A4
 
@@ -35,3 +36,5 @@ Tudo corre no navegador: a imagem nunca é enviada para nenhum servidor.
 
 Cores DMC: [craft-color-codes](https://github.com/makebead/craft-color-codes) by [MakeBead](https://makebead.com/), CC BY 4.0.
 As cores no ecrã são aproximadas; confirme com uma carta de cores real.
+
+Fontes Great Vibes, Dancing Script e Nunito: SIL Open Font License 1.1 (licenças em `fonts/`).

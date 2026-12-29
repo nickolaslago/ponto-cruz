@@ -46,21 +46,18 @@ const luma = rgb => rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
 /* ---------- estado ---------- */
 let edits = { key: '', arr: null, undo: [] }, tool = 'none';
 let img = null, pat = null, base = null, removed = new Set(), mode = 'both', zoom = 16;
-const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '12', bgMode: 'off', bgGlobal: false, bgSmooth: true, dither: false, clean: true };
+const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '0', dither: false, clean: true };
 try { Object.assign(S, JSON.parse(localStorage.getItem('pontocruz') || '{}')); } catch (e) {}
-if (+S.bgTol < 2) S.bgTol = '12';
-const inputs = ['fabric', 'sizeMode', 'sizeVal', 'colors', 'strands', 'bgMode', 'bgTol', 'bgGlobal', 'bgSmooth', 'dither', 'clean'];
+const inputs = ['fabric', 'sizeMode', 'sizeVal', 'colors', 'strands', 'bgTol', 'dither', 'clean'];
 inputs.forEach(k => { const e = $(k); if (e.type === 'checkbox') e.checked = !!S[k]; else e.value = S[k]; });
 const fabricCount = () => parseInt($('fabric').value, 10);
 
 function syncLabels() {
-  $('colorsOut').textContent = $('colors').value;
-  $('bgOut').textContent = $('bgTol').value;
-  const m = $('bgMode').value;
-  document.querySelector('.bgopt').classList.toggle('off', m === 'off');
-  $('bgHint').textContent = m === 'picked'
-    ? (samples.length ? `${samples.length} cor${samples.length > 1 ? 'es' : ''} escolhida${samples.length > 1 ? 's' : ''}. Mude-as em Editar imagem.` : 'Ainda sem cores: abra Editar imagem e use o conta-gotas.')
-    : m === 'auto' ? 'Usa as cores da borda do recorte.' : 'Áreas transparentes ficam sempre sem bordar.';
+  const nc = +$('colors').value;
+  document.querySelector('[data-step="-1"]').disabled = nc <= 2;
+  document.querySelector('[data-step="1"]').disabled = nc >= 40;
+  const t = +$('bgTol').value;
+  $('bgOut').textContent = t ? 'tolerância ' + t : 'desligado';
   $('sizeLabel').textContent = $('sizeMode').value === 'cm' ? 'Largura (cm)' : 'Largura (pontos)';
 }
 $('sizeMode').addEventListener('change', () => {
@@ -75,14 +72,31 @@ inputs.forEach(k => $(k).addEventListener('input', () => {
   clearTimeout(timer); timer = setTimeout(run, 250);
 }));
 syncLabels();
-['price', 'extra'].forEach(k => {
-  if (S[k] !== undefined) $(k).value = S[k];
-  $(k).addEventListener('input', () => { S[k] = $(k).value; try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (e) {} if (pat) render(); });
+// botões − / + do número de cores (2 a 40)
+const clampColors = v => Math.min(40, Math.max(2, Math.round(+v || 12)));
+document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
+  const e = $('colors'); e.value = clampColors(+e.value + +b.dataset.step);
+  e.dispatchEvent(new Event('input', { bubbles: true }));
+}));
+$('colors').addEventListener('change', () => { $('colors').value = clampColors($('colors').value); $('colors').dispatchEvent(new Event('input', { bubbles: true })); });
+// preço da meada: editado numa janela aberta pelo botão ao lado do custo
+if (S.price !== undefined) $('price').value = S.price;
+let priceBefore = '';
+$('summary').addEventListener('click', e => {
+  if (!e.target.closest('#editPrice')) return;
+  priceBefore = $('price').value; $('priceDlg').showModal(); $('price').select();
+});
+$('priceDlg').addEventListener('close', () => {
+  if ($('priceDlg').returnValue === 'ok') {
+    $('price').value = price().toFixed(2); S.price = $('price').value;
+    try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (e) {}
+    if (pat) render();
+  } else $('price').value = priceBefore;
 });
 
 /* ---------- carregar imagem e recorte ---------- */
 // src: imagem (já rodada) num canvas; crop: retângulo normalizado 0–1
-let samples = [], imgId = 0, picking = false;
+let imgId = 0;
 let src = null, rot = 0, crop = { x: 0, y: 0, w: 1, h: 1 }, ratio = 'free', shape = 'rect';
 const RATIOS = { free: null, '1:1': 1, '4:3': 4 / 3, '3:4': 3 / 4, '3:2': 3 / 2, '2:3': 2 / 3, '16:9': 16 / 9, '9:16': 9 / 16 };
 
@@ -120,7 +134,7 @@ function load(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => {
-    img = im; removed.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 }; samples = []; imgId++; drawSamples(); syncLabels();
+    img = im; removed.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 }; imgId++;
     $('drop').classList.add('has'); $('imgReady').hidden = false;
     makeSrc(); fitRatio(); drawThumb(); run();
   };
@@ -134,31 +148,8 @@ document.querySelectorAll('[data-s]').forEach(e => e.addEventListener('click', (
   if (shape === 'circle' && ratio === 'free') ratio = '1:1';
   fitRatio();
 }));
-$('rotBtn').addEventListener('click', () => { if (!img) return; rot = (rot + 1) % 4; samples = []; drawSamples(); crop = { x: 0, y: 0, w: 1, h: 1 }; makeSrc(); fitRatio(); });
+$('rotBtn').addEventListener('click', () => { if (!img) return; rot = (rot + 1) % 4; crop = { x: 0, y: 0, w: 1, h: 1 }; makeSrc(); fitRatio(); });
 $('fullBtn').addEventListener('click', () => { if (!img) return; crop = { x: 0, y: 0, w: 1, h: 1 }; fitRatio(); });
-
-// conta-gotas: média de uma zona pequena da imagem
-function pickAt(nx, ny) {
-  if (nx < 0 || ny < 0 || nx > 1 || ny > 1) return;
-  const g = src.getContext('2d', { willReadFrequently: true }), rad = Math.max(2, Math.round(Math.min(src.width, src.height) / 200));
-  const x0 = Math.max(0, Math.round(nx * src.width) - rad), y0 = Math.max(0, Math.round(ny * src.height) - rad);
-  const d = g.getImageData(x0, y0, Math.min(rad * 2 + 1, src.width - x0), Math.min(rad * 2 + 1, src.height - y0)).data;
-  let r = 0, gg = 0, b = 0, a = 0;
-  for (let i = 0; i < d.length; i += 4) { const al = d[i + 3]; r += d[i] * al; gg += d[i + 1] * al; b += d[i + 2] * al; a += al; }
-  if (!a) return;
-  const rgb = [r / a, gg / a, b / a].map(Math.round);
-  samples.push({ x: nx, y: ny, lab: lab(...rgb), hex: '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('') });
-  drawSamples();
-}
-function drawSamples() {
-  $('samples').innerHTML = samples.map((p, i) => `<button data-del="${i}" aria-label="Tirar esta cor"><i style="background:${p.hex}"></i>×</button>`).join('');
-  document.querySelectorAll('#stage .dot').forEach(d => d.remove());
-  for (const p of samples) { const d = document.createElement('span'); d.className = 'dot'; d.style.left = p.x * 100 + '%'; d.style.top = p.y * 100 + '%'; d.style.background = p.hex; $('stage').append(d); }
-}
-$('samples').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) { samples.splice(+b.dataset.del, 1); drawSamples(); } });
-$('pickClear').addEventListener('click', () => { samples = []; drawSamples(); });
-function setPicking(on) { picking = on; $('pickBtn').classList.toggle('on', on); $('pickBtn').setAttribute('aria-pressed', on); $('stage').classList.toggle('picking', on); }
-$('pickBtn').addEventListener('click', () => setPicking(!picking));
 
 // miniatura do recorte no painel
 function drawThumb() {
@@ -175,24 +166,20 @@ function drawThumb() {
 // janela de edição: as alterações só valem ao clicar em Aplicar
 let snap = null;
 $('editBtn').addEventListener('click', () => {
-  snap = { crop: { ...crop }, ratio, shape, rot, samples: samples.slice() };
-  $('editor').showModal(); setPicking(false); drawCrop(); drawSamples();
+  snap = { crop: { ...crop }, ratio, shape, rot };
+  $('editor').showModal(); drawCrop();
 });
 function cancelEdit() {
   if (snap) {
     const rotChanged = snap.rot !== rot;
-    ({ ratio, shape, rot } = snap); crop = { ...snap.crop }; samples = snap.samples;
+    ({ ratio, shape, rot } = snap); crop = { ...snap.crop };
     if (rotChanged) makeSrc();
-    snap = null; drawCrop(); drawSamples();
+    snap = null; drawCrop();
   }
 }
 $('edCancel').addEventListener('click', () => { cancelEdit(); $('editor').close(); });
 $('editor').addEventListener('cancel', cancelEdit);
-$('edApply').addEventListener('click', () => {
-  const added = snap && samples.length && JSON.stringify(samples) !== JSON.stringify(snap.samples);
-  if (added) { $('bgMode').value = 'picked'; S.bgMode = 'picked'; try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (e) {} }
-  snap = null; setPicking(false); $('editor').close(); drawThumb(); syncLabels(); run();
-});
+$('edApply').addEventListener('click', () => { snap = null; $('editor').close(); drawThumb(); run(); });
 
 // arrastar e redimensionar o recorte
 {
@@ -201,7 +188,6 @@ $('edApply').addEventListener('click', () => {
   stage.addEventListener('pointerdown', e => {
     if (!src) return;
     const r = stage.getBoundingClientRect();
-    if (picking) { e.preventDefault(); pickAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); return; }
     const handle = e.target.dataset.h;
     if (!handle && !e.target.closest('#cropBox')) return;
     e.preventDefault(); stage.setPointerCapture(e.pointerId);
@@ -221,9 +207,10 @@ $('edApply').addEventListener('click', () => {
       let w = Math.max(MIN, Math.abs(px - ax)), h = Math.max(MIN, Math.abs(py - ay));
       const rr = RATIOS[ratio];
       if (rr) {
-        const k = src.height / src.width;          // passa a proporção para unidades normalizadas
-        const hn = w * k / rr;                       // altura que corresponde à largura
-        if (hn > h) h = hn; else w = h * rr / k;
+        // w e h são frações da largura/altura da imagem: em píxeis, (w·IW)/(h·IH) = rr
+        const k = src.height / src.width;
+        const hn = w / (k * rr);                     // altura que corresponde à largura
+        if (hn > h) h = hn; else w = h * k * rr;
         const maxW = handle.includes('w') ? ax : 1 - ax, maxH = handle.includes('n') ? ay : 1 - ay;
         const f = Math.min(1, maxW / w, maxH / h); w *= f; h *= f;
       } else {
@@ -245,58 +232,6 @@ addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])][0
 
 /* ---------- processamento ---------- */
 function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
-
-// k-means simples em Lab; devolve centros com a sua fração dos pontos
-function kmeans(pts, K, iters = 10) {
-  if (!pts.length) return [];
-  const rnd = rng(3), cen = [pts[Math.floor(rnd() * pts.length)].slice()];
-  while (cen.length < Math.min(K, pts.length)) {
-    let best = 0, bd = -1;
-    for (let i = 0; i < pts.length; i++) { const d = Math.min(...cen.map(q => d76(pts[i], q))); if (d > bd) { bd = d; best = i; } }
-    if (bd <= 1) break; cen.push(pts[best].slice());
-  }
-  let cnt = [];
-  for (let it = 0; it < iters; it++) {
-    const acc = cen.map(() => [0, 0, 0, 0]);
-    for (const p of pts) { let bi = 0, bd = 1e9; cen.forEach((q, j) => { const d = d76(p, q); if (d < bd) { bd = d; bi = j; } }); const a = acc[bi]; a[0] += p[0]; a[1] += p[1]; a[2] += p[2]; a[3]++; }
-    cen.forEach((q, j) => { const a = acc[j]; if (a[3]) { q[0] = a[0] / a[3]; q[1] = a[1] / a[3]; q[2] = a[2] / a[3]; } });
-    cnt = acc.map(a => a[3]);
-  }
-  return cen.map((c, j) => ({ c, share: cnt[j] / pts.length }));
-}
-
-// limpa a máscara do fundo: alisa o contorno e tira ilhas pequenas
-function smoothBg(bg, W, H) {
-  const n = W * H;
-  for (let pass = 0; pass < 2; pass++) {
-    const copy = bg.slice();
-    const chg = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const c = y * W + x; if (copy[c] === 1) continue;
-      let k = 0, m = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue; const xx = x + dx, yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-        m++; if (copy[yy * W + xx]) k++;
-      }
-      if (!copy[c] && k >= m - 1 && m >= 3) chg.push([c, 2]);   // ponto quase rodeado de fundo
-      else if (copy[c] === 2 && k <= 1) chg.push([c, 0]);       // buraco de fundo dentro da figura
-    }
-    for (const [c, v] of chg) bg[c] = v;
-  }
-  // ilhas: grupos de pontos a bordar muito pequenos
-  const seen = new Uint8Array(n), minSize = Math.max(3, Math.round(n * 0.002));
-  for (let s = 0; s < n; s++) {
-    if (bg[s] || seen[s]) continue;
-    const comp = [s], st = [s]; seen[s] = 1;
-    while (st.length) {
-      const c = st.pop(), x = c % W, y = (c - x) / W;
-      for (const t of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, y > 0 ? c - W : -1, y < H - 1 ? c + W : -1])
-        if (t >= 0 && !bg[t] && !seen[t]) { seen[t] = 1; st.push(t); comp.push(t); }
-    }
-    if (comp.length < minSize) for (const c of comp) bg[c] = 2;
-  }
-}
 
 function run() {
   if (!src) return;
@@ -329,55 +264,40 @@ function run() {
   const L = new Array(n);
   for (let c = 0; c < n; c++) L[c] = lab(R[c], Gc[c], B[c]);
 
-  // fundo: transparente/fora do círculo (1) ou detetado (2)
-  const bg = new Uint8Array(n), bmode = $('bgMode').value, tol = +$('bgTol').value;
+  // fundo: transparente, ou parecido com os cantos e ligado à borda
+  const bg = new Uint8Array(n), tol = +$('bgTol').value;
   for (let c = 0; c < n; c++) if (A[c] < 0.5) bg[c] = 1;
-  const edge = [];   // pontos na borda do recorte ou encostados à área transparente
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const c = y * W + x; if (bg[c]) continue;
-    if (!x || !y || x === W - 1 || y === H - 1 || bg[c - 1] || bg[c + 1] || bg[c - W] || bg[c + W]) edge.push(c);
-  }
-  let refs = [], seeds = edge;
-  if (bmode === 'picked' && samples.length) {
-    refs = samples.map(p => p.lab);
-    // cada amostra também é ponto de partida, para apanhar fundo rodeado pela figura
-    seeds = edge.concat(samples.map(p => {
-      const x = Math.floor((p.x - crop.x) / crop.w * W), y = Math.floor((p.y - crop.y) / crop.h * H);
-      return x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1;
-    }).filter(c => c >= 0 && !bg[c]));
-  } else if (bmode === 'auto' && edge.length) {
-    // cores dominantes da borda (até 3), para fundos com mais de uma cor
-    refs = kmeans(edge.map(c => L[c]), 3).filter(g => g.share >= 0.12).map(g => g.c);
-  }
-  if (refs.length) {
-    const dref = new Float32Array(n).fill(-1);
-    const dR = c => dref[c] >= 0 ? dref[c] : (dref[c] = Math.min(...refs.map(r => de2000(L[c], r))));
-    if ($('bgGlobal').checked) {
-      for (let c = 0; c < n; c++) if (!bg[c] && dR(c) <= tol) bg[c] = 2;
-    } else {
-      // crescimento de região: aceita pontos perto da cor do fundo, ou que mudam
-      // pouco em relação ao vizinho (gradientes e sombras suaves)
+  if (tol) {
+    // pontos de referência: cantos do recorte, ou extremos do círculo
+    const inward = (x, y, dx, dy) => { while (x >= 0 && y >= 0 && x < W && y < H) { const c = y * W + x; if (!bg[c]) return c; x += dx; y += dy; } return -1; };
+    const hw = W >> 1, hh = H >> 1;
+    const anchors = (shape === 'circle'
+      ? [inward(hw, 0, 0, 1), inward(hw, H - 1, 0, -1), inward(0, hh, 1, 0), inward(W - 1, hh, -1, 0)]
+      : [0, W - 1, n - W, n - 1].filter(c => !bg[c])).filter(c => c >= 0).map(c => L[c]);
+    if (anchors.length) {
+      const ref = [0, 1, 2].map(i => anchors.reduce((s, p) => s + p[i], 0) / anchors.length);
       const stack = [];
-      for (const c of seeds) if (dR(c) <= tol * 1.5) stack.push(c, c);
+      // sementes: pontos na borda do recorte ou encostados à área sem bordar
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const c = y * W + x; if (bg[c]) continue;
+        if (!x || !y || x === W - 1 || y === H - 1 || bg[c - 1] || bg[c + 1] || bg[c - W] || bg[c + W]) stack.push(c);
+      }
       while (stack.length) {
-        const from = stack.pop(), c = stack.pop();
-        if (bg[c]) continue;
-        const d = dR(c);
-        if (!(d <= tol || (d <= tol * 2.5 && de2000(L[c], L[from]) <= tol * 0.35))) continue;
+        const c = stack.pop();
+        if (bg[c] || de2000(L[c], ref) > tol) continue;
         bg[c] = 2;
         const x = c % W, y = (c - x) / W;
-        if (x > 0) stack.push(c - 1, c); if (x < W - 1) stack.push(c + 1, c);
-        if (y > 0) stack.push(c - W, c); if (y < H - 1) stack.push(c + W, c);
+        if (x > 0) stack.push(c - 1); if (x < W - 1) stack.push(c + 1);
+        if (y > 0) stack.push(c - W); if (y < H - 1) stack.push(c + W);
       }
     }
-    if ($('bgSmooth').checked) smoothBg(bg, W, H);
   }
 
   // k-means em Lab
   const idx = []; for (let c = 0; c < n; c++) if (!bg[c]) idx.push(c);
   const pal = [];
   if (idx.length) {
-    const K = Math.min(+$('colors').value, idx.length), rnd = rng(7);
+    const K = Math.min(clampColors($('colors').value), idx.length), rnd = rng(7);
     const cen = [L[idx[Math.floor(rnd() * idx.length)]].slice()];
     const dist = new Float32Array(idx.length).fill(1e9);
     while (cen.length < K) {
@@ -493,6 +413,23 @@ function build() {
   render();
 }
 
+/* ---------- separadores ---------- */
+function showTab(id) {
+  document.querySelectorAll('[role=tab]').forEach(t => {
+    const on = t.dataset.tab === id;
+    t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+    $(t.dataset.tab).hidden = !on;
+  });
+}
+document.querySelectorAll('[role=tab]').forEach(t => {
+  t.addEventListener('click', () => { if (!t.disabled) showTab(t.dataset.tab); });
+  t.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tabs = [...document.querySelectorAll('[role=tab]:not(:disabled)')], i = tabs.indexOf(t);
+    const nx = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; nx.focus(); showTab(nx.dataset.tab);
+  });
+});
+
 /* ---------- saída ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // metros de meada (6 fios) para um número de pontos
@@ -503,7 +440,6 @@ function meters(stitches) {
 }
 const skeins = stitches => Math.max(1, Math.ceil(meters(stitches) / 8)); // meada DMC: 8 m
 const price = () => Math.max(0, parseFloat(String($('price').value).replace(',', '.')) || 0);
-const extra = () => Math.max(0, parseFloat(String($('extra').value).replace(',', '.')) || 0);
 const eur = v => v.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
 const fmt = n => n.toLocaleString('pt-PT');
 
@@ -516,8 +452,9 @@ function render() {
   $('summary').innerHTML = [
     [`${W} × ${H}`, 'pontos'], [`${cm(W)} × ${cm(H)} cm`, 'tamanho bordado'],
     [colors.length, 'cores DMC'], [fmt(total), 'pontos a bordar'],
-    [nSk, 'meadas a comprar'], [eur(nSk * price() + extra()), 'custo estimado']
-  ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+    [nSk, 'meadas a comprar']
+  ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('') +
+    `<div class="cost"><b>${eur(nSk * price())} <button id="editPrice" type="button" aria-label="Editar o preço da meada" title="Editar o preço da meada">✎</button></b><span>custo estimado · ${eur(price())}/meada</span></div>`;
   const one = colors.length <= 1;
   const sw = c => `<span class="sw" style="background:${c.hex};color:${c.dark ? '#fff' : '#111'}">${esc(c.sym)}</span>`;
   $('legend').innerHTML = '<thead><tr><th>Manter</th><th></th><th>DMC</th><th>Nome</th><th>Pontos</th><th>Meada (m)</th><th>Comprar</th><th>Custo</th></tr></thead><tbody>' + colors.map(c =>
@@ -525,12 +462,11 @@ function render() {
     pat.removedList.map(c =>
     `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="Repor DMC ${esc(c.code)}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.to ? `→ substituída por <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : 'removida'}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`).join('') +
     `</tbody><tfoot><tr><td></td><td></td><td colspan="2"><b>Linhas</b></td><td class="n">${fmt(total)}</td><td class="n">${m1(colors.reduce((s, c) => s + meters(c.count), 0))}</td><td class="n"><b>${nSk}</b></td><td class="n">${eur(nSk * price())}</td></tr>` +
-    (extra() ? `<tr><td></td><td></td><td colspan="5">Outros custos</td><td class="n">${eur(extra())}</td></tr>` : '') +
-    `<tr class="total"><td></td><td></td><td colspan="5"><b>Total do projeto</b></td><td class="n"><b>${eur(nSk * price() + extra())}</b></td></tr></tfoot>`;
+    `<tr class="total"><td></td><td></td><td colspan="5"><b>Custo das linhas</b></td><td class="n"><b>${eur(nSk * price())}</b></td></tr></tfoot>`;
   $('resetBtn').hidden = !pat.removedList.length;
   $('resetBtn').textContent = `Repor todas as cores (${pat.removedList.length} removida${pat.removedList.length > 1 ? 's' : ''})`;
   drawPreview(); drawChart();
-  $('result').hidden = false;
+  $('result').hidden = false; $('summary').hidden = false; $('tabChart').disabled = false;
 }
 
 function drawPreview() {
@@ -548,6 +484,7 @@ function drawPreview() {
     x.beginPath(); x.moveTo(X + p, Y + p); x.lineTo(X + s - p, Y + s - p); x.moveTo(X + s - p, Y + p); x.lineTo(X + p, Y + s - p); x.stroke();
   }
 }
+
 
 // desenha uma zona do gráfico (x0,y0,w,h) num canvas
 function paintChart(cv, cs, x0, y0, w, h) {
@@ -653,8 +590,6 @@ $('csvBtn').addEventListener('click', () => {
     .concat(pat.colors.map(c => [c.sym, c.code, c.name, c.hex, c.count, num(meters(c.count)), skeins(c.count), num(skeins(c.count) * p)]));
   const nSk = pat.colors.reduce((s, c) => s + skeins(c.count), 0);
   rows.push(['', '', 'Linhas', '', '', '', nSk, num(nSk * p)]);
-  if (extra()) rows.push(['', '', 'Outros custos', '', '', '', '', num(extra())]);
-  rows.push(['', '', 'Total do projeto', '', '', '', '', num(nSk * p + extra())]);
   download(new Blob(['\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')], { type: 'text/csv' }), 'legenda-ponto-cruz.csv');
 });
 

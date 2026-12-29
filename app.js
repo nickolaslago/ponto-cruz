@@ -46,7 +46,7 @@ const luma = rgb => rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
 /* ---------- estado ---------- */
 let edits = { key: '', arr: null, undo: [] }, tool = 'none', editsNote = false;
 const forced = new Set(), auto = new Set();   // cores mantidas à mão apesar do mínimo; cores tiradas pelo mínimo
-let palNote = '';
+let palNote = '', imgData = '', pendingEdits = null;
 let img = null, pat = null, base = null, removed = new Set(), mode = 'both', zoom = 16;
 const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '0', dither: false, clean: true, advExact: false, advMin: '0', advDelta: '0' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('pontocruz') || '{}')); } catch (e) {}
@@ -133,10 +133,13 @@ function drawCrop() {
   $('cropInfo').textContent = t('crop.info', { w: pxw, h: pxh });
 }
 function load(file) {
-  if (!file || !file.type.startsWith('image/')) return;
+  if (!file) return;
+  if (/\.pontocruz$/i.test(file.name) || file.type === 'application/json') { openProjectFile(file); return; }
+  if (!file.type.startsWith('image/')) return;
   const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => {
     img = im; removed.clear(); forced.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 }; imgId++;
+    imgData = encodeImage(im); $('resume').hidden = true;
     $('drop').classList.add('has'); $('imgReady').hidden = false;
     makeSrc(); fitRatio(); drawThumb(); run();
   };
@@ -355,6 +358,8 @@ function run() {
     edits = { key, arr: new Uint8Array(n), undo: [] };
     editsNote = had; $('editNote').textContent = had ? t('note.editsCleared') : '';
   }
+  // ao abrir um projeto, repõe as edições feitas com o pincel
+  if (pendingEdits) { if (pendingEdits.length === n) { edits.arr.set(pendingEdits); editsNote = false; $('editNote').textContent = ''; } pendingEdits = null; }
   const full = assign(pal), cnt = new Array(pal.length).fill(0);
   for (let c = 0; c < n; c++) if (full[c] >= 0) cnt[full[c]]++;
   base.full = full; base.cnt = cnt; base.sym = {};
@@ -506,6 +511,7 @@ function render() {
   drawPreview(); drawChart();
   $('advNote').textContent = palNote;
   $('result').hidden = false; $('summary').hidden = false; $('tabChart').disabled = false;
+  autosave();
 }
 
 function drawPreview() {
@@ -603,10 +609,10 @@ $('clearEdits').addEventListener('click', () => { edits.undo.push(edits.arr.slic
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
   mode = b.dataset.mode;
   document.querySelectorAll('[data-mode]').forEach(o => o.classList.toggle('on', o === b));
-  if (pat) drawChart();
+  if (pat) { drawChart(); autosave(); }
 }));
-$('zoomIn').addEventListener('click', () => { zoom = Math.min(36, zoom + 4); if (pat) drawChart(); });
-$('zoomOut').addEventListener('click', () => { zoom = Math.max(6, zoom - 4); if (pat) drawChart(); });
+$('zoomIn').addEventListener('click', () => { zoom = Math.min(36, zoom + 4); if (pat) { drawChart(); autosave(); } });
+$('zoomOut').addEventListener('click', () => { zoom = Math.max(6, zoom - 4); if (pat) { drawChart(); autosave(); } });
 
 function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -693,4 +699,104 @@ document.addEventListener('langchange', () => {
   syncAdv();
   if (pat) render();
 });
+
+/* ---------- guardar e retomar projetos ---------- */
+const PROJ_KEYS = ['fabric', 'sizeMode', 'sizeVal', 'colors', 'strands', 'bgTol', 'dither', 'clean'];
+// imagem do projeto: reduzida a 2400 px; PNG se tiver transparência, senão JPEG
+function encodeImage(im) {
+  const k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data; let alpha = false;
+  for (let i = 3; i < d.length; i += 16) if (d[i] < 250) { alpha = true; break; }
+  return alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92);
+}
+const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+function projectState() {
+  if (!img || !imgData) return null;
+  return {
+    app: 'ponto-cruz', version: 1, savedAt: new Date().toISOString(), image: imgData,
+    rot, crop: { ...crop }, ratio, shape,
+    settings: Object.fromEntries(PROJ_KEYS.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])),
+    adv: { exact: !!S.advExact, min: S.advMin, delta: S.advDelta }, price: $('price').value,
+    removed: [...removed], forced: [...forced],
+    edits: edits.arr && edits.arr.some(v => v) ? { n: edits.arr.length, data: b64(edits.arr) } : null,
+    view: { mode, zoom }
+  };
+}
+function restoreProject(p) {
+  if (!p || p.app !== 'ponto-cruz' || typeof p.image !== 'string' || !p.image.startsWith('data:image/')) { toast(t('proj.bad')); return; }
+  const im = new Image();
+  im.onload = () => {
+    for (const k of PROJ_KEYS) if (p.settings && k in p.settings) {
+      const e = $(k); if (e.type === 'checkbox') e.checked = !!p.settings[k]; else e.value = p.settings[k]; S[k] = e.type === 'checkbox' ? e.checked : e.value;
+    }
+    if (p.adv) Object.assign(S, { advExact: !!p.adv.exact, advMin: String(+p.adv.min || 0), advDelta: String(+p.adv.delta || 0) });
+    if (p.price !== undefined) { $('price').value = p.price; S.price = String(p.price); }
+    try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (e) {}
+    syncLabels(); syncAdv();
+    img = im; imgData = p.image; imgId++;
+    removed.clear(); (p.removed || []).forEach(c => removed.add(String(c)));
+    forced.clear(); (p.forced || []).forEach(c => forced.add(String(c)));
+    rot = [0, 1, 2, 3].includes(p.rot) ? p.rot : 0;
+    const cr = p.crop || {};
+    crop = [cr.x, cr.y, cr.w, cr.h].every(v => typeof v === 'number' && v >= 0 && v <= 1) ? { x: cr.x, y: cr.y, w: cr.w, h: cr.h } : { x: 0, y: 0, w: 1, h: 1 };
+    ratio = p.ratio in RATIOS ? p.ratio : 'free'; shape = p.shape === 'circle' ? 'circle' : 'rect';
+    if (p.view) {
+      if (['both', 'sym', 'col'].includes(p.view.mode)) { mode = p.view.mode; document.querySelectorAll('[data-mode]').forEach(o => o.classList.toggle('on', o.dataset.mode === mode)); }
+      if (+p.view.zoom >= 6 && +p.view.zoom <= 36) zoom = +p.view.zoom;
+    }
+    pendingEdits = p.edits && typeof p.edits.data === 'string' ? unb64(p.edits.data) : null;
+    $('drop').classList.add('has'); $('imgReady').hidden = false; $('resume').hidden = true;
+    makeSrc(); drawCrop(); drawThumb(); run();
+    toast(t('proj.loaded'));
+  };
+  im.onerror = () => toast(t('proj.bad'));
+  im.src = p.image;
+}
+function openProjectFile(file) {
+  file.text().then(txt => { let p = null; try { p = JSON.parse(txt); } catch (e) {} restoreProject(p); }).catch(() => toast(t('proj.bad')));
+}
+$('projFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) openProjectFile(f); e.target.value = ''; });
+$('saveProj').addEventListener('click', () => {
+  const p = projectState(); if (!p) return;
+  const d = new Date(), pad = v => String(v).padStart(2, '0');
+  const name = `${t('file.project')}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.pontocruz`;
+  download(new Blob([JSON.stringify(p)], { type: 'application/json' }), name);
+  toast(t('proj.saved', { name }));
+});
+
+// aviso curto no fundo do ecrã
+let toastTimer;
+function toast(msg) {
+  const e = $('toast'); e.textContent = msg; e.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('on'), 3500);
+}
+
+// salvamento automático do último projeto no navegador (IndexedDB: aguenta imagens grandes)
+let dbp = null;
+const idb = () => dbp || (dbp = new Promise((res, rej) => {
+  const r = indexedDB.open('pontocruz', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+}));
+const idbDo = (mode, fn) => idb().then(db => new Promise((res, rej) => {
+  const tx = db.transaction('kv', mode), out = fn(tx.objectStore('kv'));
+  tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error);
+})).catch(() => null);
+let autoTimer;
+function autosave() {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => { const p = projectState(); if (p) idbDo('readwrite', st => st.put(p, 'last')); }, 800);
+}
+let saved = null;
+const resumeText = () => { if (saved) $('resumeText').textContent = t('proj.resumeQ', { when: new Date(saved.savedAt).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' }) }); };
+idbDo('readonly', st => st.get('last')).then(p => {
+  if (!p || img || p.app !== 'ponto-cruz') return;
+  saved = p; $('resumeImg').src = p.image; resumeText(); $('resume').hidden = false;
+});
+$('resumeBtn').addEventListener('click', () => { if (saved) restoreProject(saved); });
+$('discardBtn').addEventListener('click', () => { $('resume').hidden = true; saved = null; idbDo('readwrite', st => st.delete('last')); });
+document.addEventListener('langchange', resumeText);
 }

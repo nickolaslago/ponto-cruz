@@ -56,6 +56,25 @@ h2{font-size:18px;margin:0 0 10px}
 .legtop h2{margin:0}
 .legcolors{display:flex;align-items:center;gap:10px}
 .legcolors label{font-weight:600;font-size:14px;color:var(--muted)}
+.gear{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;font-size:20px;line-height:1;position:relative}
+.gear.active::after{content:"";position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid #fff}
+#advDlg{width:min(980px,96vw);max-height:92vh;border:0;border-radius:16px;padding:18px;background:var(--card);color:var(--ink)}
+#advDlg::backdrop{background:rgba(20,18,15,.6)}
+#advDlg h2{margin:0 0 12px}
+.advgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+@media(max-width:760px){.advgrid{grid-template-columns:minmax(0,1fr)}}
+.advopts{display:flex;flex-direction:column;gap:14px}
+.advfield input[type=number]{max-width:160px}
+.advhead{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.advhead small{color:var(--muted)}
+.note.warn{color:var(--accent);margin:0 0 6px}.note.warn:empty{display:none}
+.advlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.advchip{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border-radius:12px;text-align:left;justify-content:flex-start}
+.advchip .ac{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.advchip small{font-size:12px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.advchip.off{opacity:.5;text-decoration:line-through}
+.advchip.off small{text-decoration:none}
+.advfoot{position:static;margin:16px 0 0;padding:0;border:0}
 .stepper{display:inline-flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:999px;background:#f6f3ec}
 .stepper:focus-within{border-color:#f0a49f;box-shadow:0 0 0 3px rgba(196,48,43,.15)}
 .stepper button{width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:18px;font-weight:600;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.14);transition:background .15s,color .15s}
@@ -179,3 +198,4 @@ td small{font-size:13px;white-space:normal}
 
 @media(max-width:600px){#editPrice{width:28px;height:28px;min-height:28px;font-size:14px}.summary .cost b{gap:5px}}
 @media(max-width:600px){.who .dot{display:none}.foot .who a{display:block;margin-top:2px}.foot{padding-bottom:52px}}
+@media(max-width:760px){.advlist{max-height:none;overflow:visible}#advDlg{padding:14px}.advfoot{position:sticky;bottom:-14px;margin:14px -14px -14px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}.advfoot button{flex:1}}

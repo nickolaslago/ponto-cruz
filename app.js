@@ -45,8 +45,10 @@ const luma = rgb => rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
 
 /* ---------- estado ---------- */
 let edits = { key: '', arr: null, undo: [] }, tool = 'none', editsNote = false;
+const forced = new Set(), auto = new Set();   // cores mantidas à mão apesar do mínimo; cores tiradas pelo mínimo
+let palNote = '';
 let img = null, pat = null, base = null, removed = new Set(), mode = 'both', zoom = 16;
-const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '0', dither: false, clean: true };
+const S = { fabric: '14', sizeMode: 'cm', sizeVal: '10', colors: '12', strands: '2', bgTol: '0', dither: false, clean: true, advExact: false, advMin: '0', advDelta: '0' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('pontocruz') || '{}')); } catch (e) {}
 const inputs = ['fabric', 'sizeMode', 'sizeVal', 'colors', 'strands', 'bgTol', 'dither', 'clean'];
 inputs.forEach(k => { const e = $(k); if (e.type === 'checkbox') e.checked = !!S[k]; else e.value = S[k]; });
@@ -134,7 +136,7 @@ function load(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => {
-    img = im; removed.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 }; imgId++;
+    img = im; removed.clear(); forced.clear(); rot = 0; crop = { x: 0, y: 0, w: 1, h: 1 }; imgId++;
     $('drop').classList.add('has'); $('imgReady').hidden = false;
     makeSrc(); fitRatio(); drawThumb(); run();
   };
@@ -293,34 +295,58 @@ function run() {
     }
   }
 
-  // k-means em Lab
+  // paleta: k-means em Lab sobre uma amostra dos pontos, depois a linha DMC mais próxima de cada centro
   const idx = []; for (let c = 0; c < n; c++) if (!bg[c]) idx.push(c);
-  const pal = [];
-  if (idx.length) {
-    const K = Math.min(clampColors($('colors').value), idx.length), rnd = rng(7);
-    const cen = [L[idx[Math.floor(rnd() * idx.length)]].slice()];
-    const dist = new Float32Array(idx.length).fill(1e9);
-    while (cen.length < K) {
+  const step = Math.max(1, Math.floor(idx.length / 20000));
+  const pts = []; for (let i = 0; i < idx.length; i += step) pts.push(L[idx[i]]);
+  const K = clampColors($('colors').value);
+  const exact = $('advExact').checked, minDelta = +$('advDelta').value;
+  const paletteFor = k => {
+    k = Math.min(k, pts.length); if (!k) return [];
+    const rnd = rng(7), cen = [pts[Math.floor(rnd() * pts.length)].slice()];
+    const dist = new Float32Array(pts.length).fill(1e9);
+    while (cen.length < k) {
       let sum = 0;
-      for (let i = 0; i < idx.length; i++) { const d = d76(L[idx[i]], cen[cen.length - 1]); if (d < dist[i]) dist[i] = d; sum += dist[i]; }
+      for (let i = 0; i < pts.length; i++) { const d = d76(pts[i], cen[cen.length - 1]); if (d < dist[i]) dist[i] = d; sum += dist[i]; }
       if (!sum) break;
-      let t = rnd() * sum, i = 0;
-      while ((t -= dist[i]) > 0 && i < idx.length - 1) i++;
-      cen.push(L[idx[i]].slice());
+      let r = rnd() * sum, i = 0;
+      while ((r -= dist[i]) > 0 && i < pts.length - 1) i++;
+      cen.push(pts[i].slice());
     }
-    const asg = new Int32Array(idx.length);
     for (let it = 0; it < 14; it++) {
       const acc = cen.map(() => [0, 0, 0, 0]);
-      for (let i = 0; i < idx.length; i++) {
-        const p = L[idx[i]]; let bi = 0, bd = 1e9;
+      for (const p of pts) {
+        let bi = 0, bd = 1e9;
         for (let j = 0; j < cen.length; j++) { const d = d76(p, cen[j]); if (d < bd) { bd = d; bi = j; } }
-        asg[i] = bi; const a = acc[bi]; a[0] += p[0]; a[1] += p[1]; a[2] += p[2]; a[3]++;
+        const a = acc[bi]; a[0] += p[0]; a[1] += p[1]; a[2] += p[2]; a[3]++;
       }
       cen.forEach((c, j) => { const a = acc[j]; if (a[3]) { c[0] = a[0] / a[3]; c[1] = a[1] / a[3]; c[2] = a[2] / a[3]; } });
     }
-    const seen = new Set();
-    for (const c of cen) { const d = nearestDMC(c); if (!seen.has(d.code)) { seen.add(d.code); pal.push(d); } }
+    const seen = new Set(), out = [];
+    for (const c of cen) { const d = nearestDMC(c); if (!seen.has(d.code)) { seen.add(d.code); out.push(d); } }
+    return out;
+  };
+  // quantos pontos da amostra ficam com cada cor
+  const usage = list => { const u = new Array(list.length).fill(0); for (const p of pts) { let bi = 0, bd = 1e9; list.forEach((q, j) => { const d = d76(p, q.lab); if (d < bd) { bd = d; bi = j; } }); u[bi]++; } return u; };
+  // diferença mínima: entre duas cores DMC parecidas, fica a mais usada
+  const prune = list => {
+    if (!minDelta || list.length < 2) return list;
+    const u = usage(list), keep = [];
+    list.map((p, j) => j).sort((a, b) => u[b] - u[a]).forEach(j => { if (keep.every(q => de2000(q.lab, list[j].lab) >= minDelta)) keep.push(list[j]); });
+    return keep;
+  };
+  let pal = prune(paletteFor(K));
+  if (exact && pal.length < K) {
+    // duas cores da imagem podem cair na mesma linha DMC: pede mais centros até ter K cores diferentes
+    let k = K;
+    for (let tries = 0; pal.length < K && tries < 8 && k < Math.min(pts.length, K * 5); tries++) {
+      k += Math.max(2, K - pal.length);
+      const cand = prune(paletteFor(k));
+      if (cand.length > pal.length) pal = cand;
+    }
   }
+  if (exact && pal.length > K) { const u = usage(pal); pal = pal.map((p, j) => j).sort((a, b) => u[b] - u[a]).slice(0, K).sort((a, b) => a - b).map(j => pal[j]); }
+  palNote = exact && pal.length < K && idx.length ? t('adv.notEnough', { n: pal.length }) : '';
 
   base = { W, H, n, L, R, Gc, B, bg, pal, count };
   const key = [imgId, W, H, rot, shape, crop.x, crop.y, crop.w, crop.h].join('|');
@@ -382,12 +408,24 @@ function assign(list) {
 // monta o padrão com as cores que o utilizador manteve
 function build() {
   const { W, H, n, pal, full, cnt, count } = base;
-  const kept = pal.filter((p, j) => cnt[j] && !removed.has(p.code));
-  const out = kept.length === pal.filter((p, j) => cnt[j]).length ? null : assign(kept);
-  const idxOf = new Map(kept.map((p, j) => [p.code, j]));
-  const cell = c => out ? out[c] : (full[c] < 0 ? -1 : idxOf.get(pal[full[c]].code));
-  const kc = new Array(kept.length).fill(0), g0 = new Int16Array(n);
-  for (let c = 0; c < n; c++) g0[c] = cell(c);
+  // mínimo de pontos por cor: cores abaixo do mínimo saem e os pontos vão para a mais próxima;
+  // repete porque, ao sair uma cor, as outras ganham pontos
+  const minSt = Math.max(0, Math.round(+$('advMin').value || 0));
+  auto.clear();
+  let kept, out, kc, g0;
+  for (let pass = 0; pass < 10; pass++) {
+    kept = pal.filter((p, j) => cnt[j] && !removed.has(p.code) && !auto.has(p.code));
+    out = kept.length === pal.filter((p, j) => cnt[j]).length ? null : assign(kept);
+    const idxOf = new Map(kept.map((p, j) => [p.code, j]));
+    const cell = c => out ? out[c] : (full[c] < 0 ? -1 : idxOf.get(pal[full[c]].code));
+    kc = new Array(kept.length).fill(0); g0 = new Int16Array(n);
+    for (let c = 0; c < n; c++) { g0[c] = cell(c); if (g0[c] >= 0) kc[g0[c]]++; }
+    if (!minSt) break;
+    const low = kept.map((p, j) => j).filter(j => kc[j] < minSt && !forced.has(kept[j].code));
+    if (!low.length || low.length >= kept.length) break;
+    low.forEach(j => auto.add(kept[j].code));
+  }
+  kc = new Array(kept.length).fill(0);
   // edições à mão: 1 = não bordar, 2 = bordar (com a cor mais próxima das que ficam)
   if (edits.arr) for (let c = 0; c < n; c++) {
     const m = edits.arr[c];
@@ -403,11 +441,11 @@ function build() {
   const mk = (p, k) => ({ ...p, count: k, sym: base.sym[p.code], dark: luma(p.rgb) < 120 });
   const colors = order.map(j => mk(kept[j], kc[j]));
   // para cada cor removida, a cor que mais recebeu os seus pontos
-  const removedList = pal.map((p, j) => j).filter(j => cnt[j] && removed.has(pal[j].code)).map(j => {
+  const removedList = pal.map((p, j) => j).filter(j => cnt[j] && (removed.has(pal[j].code) || auto.has(pal[j].code))).map(j => {
     const t = new Map();
     for (let c = 0; c < n; c++) if (full[c] === j && g0[c] >= 0) t.set(g0[c], (t.get(g0[c]) || 0) + 1);
     const best = [...t].sort((a, b) => b[1] - a[1])[0];
-    return { ...mk(pal[j], cnt[j]), to: best ? kept[best[0]] : null };
+    return { ...mk(pal[j], cnt[j]), to: best ? kept[best[0]] : null, auto: auto.has(pal[j].code) && !removed.has(pal[j].code) };
   });
   pat = { W, H, grid, colors, removedList, count, strands: +$('strands').value };
   render();
@@ -460,12 +498,13 @@ function render() {
   $('legend').innerHTML = `<thead><tr><th>${t('th.keep')}</th><th></th><th>DMC</th><th>${t('th.name')}</th><th>${t('th.stitches')}</th><th>${t('th.length')}</th><th>${t('th.skeins')}</th><th>${t('th.cost')}</th></tr></thead><tbody>` + colors.map(c =>
     `<tr><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" checked ${one ? 'disabled' : ''} aria-label="${esc(t('aria.keep', { c: c.code }))}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td><td class="n">${fmt(c.count)}</td><td class="n">${m1(meters(c.count))}</td><td class="n"><b>${skeins(c.count)}</b></td><td class="n">${eur(skeins(c.count) * price())}</td></tr>`).join('') +
     pat.removedList.map(c =>
-    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="${esc(t('aria.restore', { c: c.code }))}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.to ? `${esc(t('leg.replaced'))} <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : esc(t('leg.removed'))}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`).join('') +
+    `<tr class="off"><td><input type="checkbox" class="keep" data-code="${esc(c.code)}" aria-label="${esc(t('aria.restore', { c: c.code }))}"></td><td>${sw(c)}</td><td><b>${esc(c.code)}</b></td><td>${esc(c.name)}<br><small>${c.auto ? esc(t('leg.fewer', { n: fmt(Math.round(+$('advMin').value)) })) + ' · ' : ''}${c.to ? `${esc(t('leg.replaced'))} <b>${esc(c.to.code)}</b> ${esc(c.to.name)}` : esc(t('leg.removed'))}</small></td><td class="n">${fmt(c.count)}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`).join('') +
     `</tbody><tfoot><tr><td></td><td></td><td colspan="2"><b>${esc(t('leg.threads'))}</b></td><td class="n">${fmt(total)}</td><td class="n">${m1(colors.reduce((s, c) => s + meters(c.count), 0))}</td><td class="n"><b>${nSk}</b></td><td class="n">${eur(nSk * price())}</td></tr>` +
     `<tr class="total"><td></td><td></td><td colspan="5"><b>${esc(t('leg.threadCost'))}</b></td><td class="n"><b>${eur(nSk * price())}</b></td></tr></tfoot>`;
   $('resetBtn').hidden = !pat.removedList.length;
   $('resetBtn').textContent = pat.removedList.length > 1 ? t('btn.reset.many', { n: pat.removedList.length }) : t('btn.reset.one');
   drawPreview(); drawChart();
+  if ($('advDlg').open) drawAdvList();
   $('result').hidden = false; $('summary').hidden = false; $('tabChart').disabled = false;
 }
 
@@ -580,10 +619,62 @@ $('pngBtn').addEventListener('click', () => {
 });
 $('legend').addEventListener('change', e => {
   const b = e.target.closest('.keep'); if (!b || !base) return;
-  if (b.checked) removed.delete(b.dataset.code); else removed.add(b.dataset.code);
+  toggleColor(b.dataset.code, b.checked);
   build();
 });
-$('resetBtn').addEventListener('click', () => { removed.clear(); if (base) build(); });
+$('resetBtn').addEventListener('click', () => { removed.clear(); forced.clear(); if (base) build(); });
+function toggleColor(code, keep) {
+  if (keep) { removed.delete(code); if (auto.has(code)) forced.add(code); }
+  else { removed.add(code); forced.delete(code); }
+  build();
+}
+
+/* ---------- ajustes avançados de cores ---------- */
+['advExact', 'advMin', 'advDelta'].forEach(k => {
+  const e = $(k);
+  if (S[k] !== undefined) { if (e.type === 'checkbox') e.checked = !!S[k]; else e.value = S[k]; }
+});
+function syncAdv() {
+  const d = +$('advDelta').value;
+  $('advDeltaOut').textContent = d ? d : t('bg.off');
+  const on = $('advExact').checked || +$('advMin').value > 0 || d > 0;
+  $('advBtn').classList.toggle('active', on);
+}
+let advTimer;
+['advExact', 'advMin', 'advDelta'].forEach(k => $(k).addEventListener('input', () => {
+  const e = $(k); S[k] = e.type === 'checkbox' ? e.checked : e.value;
+  try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (err) {}
+  syncAdv();
+  clearTimeout(advTimer);
+  // o mínimo de pontos só refaz a legenda; as outras opções escolhem a paleta de novo
+  advTimer = setTimeout(k === 'advMin' ? () => { if (base) build(); } : run, 250);
+}));
+$('advBtn').addEventListener('click', () => { drawAdvList(); $('advDlg').showModal(); });
+$('advClose').addEventListener('click', () => $('advDlg').close());
+$('advReset').addEventListener('click', () => {
+  $('advExact').checked = false; $('advMin').value = 0; $('advDelta').value = 0;
+  Object.assign(S, { advExact: false, advMin: '0', advDelta: '0' });
+  try { localStorage.setItem('pontocruz', JSON.stringify(S)); } catch (err) {}
+  removed.clear(); forced.clear(); syncAdv(); run();
+});
+// lista de cores na janela: todas as que a imagem pede, com o estado de cada uma
+function drawAdvList() {
+  if (!pat) { $('advList').innerHTML = ''; $('advCount').textContent = ''; return; }
+  const chip = (c, on, why) => `<button type="button" class="advchip${on ? '' : ' off'}" data-code="${esc(c.code)}" aria-pressed="${on}" title="${esc(c.code + ' ' + c.name)}"
+      aria-label="${esc(t(on ? 'aria.keep' : 'aria.restore', { c: c.code }))}"><span class="sw" style="background:${c.hex};color:${c.dark ? '#fff' : '#111'}">${esc(c.sym)}</span>
+      <span class="ac"><b>${esc(c.code)}</b><small>${esc(why)}</small></span></button>`;
+  $('advList').innerHTML = pat.colors.map(c => chip(c, true, t('adv.stitches', { n: fmt(c.count) }))).join('') +
+    pat.removedList.map(c => chip(c, false, c.auto ? t('leg.fewer', { n: fmt(Math.round(+$('advMin').value)) }) : t('leg.removed'))).join('');
+  $('advCount').textContent = t('adv.count', { n: pat.colors.length, k: clampColors($('colors').value) });
+  $('advNote').textContent = palNote;
+}
+$('advList').addEventListener('click', e => {
+  const b = e.target.closest('.advchip'); if (!b || !base) return;
+  const on = b.getAttribute('aria-pressed') === 'true';
+  if (on && pat.colors.length <= 1) return;
+  toggleColor(b.dataset.code, !on);
+});
+syncAdv();
 $('csvBtn').addEventListener('click', () => {
   const p = price(), num = v => v.toLocaleString(LANG, { maximumFractionDigits: 2 });
   const rows = [[t('csv.symbol'), 'DMC', t('th.name'), 'Hex', t('th.stitches'), t('th.length'), t('th.skeins'), t('csv.cost')]]
@@ -612,6 +703,7 @@ document.addEventListener('langchange', () => {
   syncLabels();
   if (src) drawCrop();
   $('editNote').textContent = editsNote ? t('note.editsCleared') : '';
+  syncAdv();
   if (pat) render();
 });
 }

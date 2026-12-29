@@ -10,6 +10,7 @@ const LANGS = [
 
 const I18N = {
   'pt-BR': {
+    'adv.open': "Ajustes avançados de cores", 'adv.title': "Ajustes avançados de cores", 'adv.exact.t': "Usar exatamente o máximo em cores DMC", 'adv.exact.d': "Às vezes duas cores da imagem viram a mesma linha DMC e o gráfico fica com menos cores do que o máximo. Com esta opção, o app procura outras cores até chegar ao número escolhido.", 'adv.notEnough': "Esta imagem só permite {n} cores DMC diferentes com estes ajustes.", 'adv.min.t': "Mínimo de pontos por cor", 'adv.min.d': "Cores com menos pontos saem e os pontos delas vão para a cor mais próxima. 0 = sem mínimo.", 'adv.delta.t': "Diferença mínima entre cores:", 'adv.delta.d': "Junta cores DMC muito parecidas (por exemplo, dois verdes quase iguais) e fica com a mais usada.", 'adv.listHint': "Toque em uma cor para tirá-la ou colocá-la de volta.", 'adv.count': "{n} cores no gráfico (máximo {k})", 'adv.stitches': "{n} pontos", 'adv.reset': "Restaurar padrões", 'adv.close': "Fechar", 'leg.fewer': "menos de {n} pontos",
     'foot.by': 'Criado por', 'foot.about': 'Dados, automação e projetos feitos com carinho.', 'foot.coffee': 'Me pague um café', 'foot.coffeeNote': 'O site é grátis. Se ele te ajudou, um cafezinho ajuda a mantê-lo no ar.',
     'meta.title': 'Ponto cruz: imagem para gráfico',
     'meta.desc': 'Transforma uma imagem em um gráfico de ponto cruz com cores DMC, legenda, contagem de pontos e meadas. Tudo roda no navegador.',
@@ -57,6 +58,7 @@ const I18N = {
   },
 
   'en-GB': {
+    'adv.open': "Advanced colour settings", 'adv.title': "Advanced colour settings", 'adv.exact.t': "Use exactly the maximum in DMC colours", 'adv.exact.d': "Sometimes two colours in the picture map to the same DMC thread, so the pattern ends up with fewer colours than the maximum. With this option, the app looks for other colours until it reaches the number you chose.", 'adv.notEnough': "With these settings this picture only allows {n} different DMC colours.", 'adv.min.t': "Minimum stitches per colour", 'adv.min.d': "Colours with fewer stitches are removed and their stitches go to the nearest colour. 0 = no minimum.", 'adv.delta.t': "Minimum difference between colours:", 'adv.delta.d': "Merges DMC colours that look almost the same (for example, two near-identical greens) and keeps the one used most.", 'adv.listHint': "Tap a colour to remove it or bring it back.", 'adv.count': "{n} colours in the pattern (maximum {k})", 'adv.stitches': "{n} stitches", 'adv.reset': "Restore defaults", 'adv.close': "Close", 'leg.fewer': "fewer than {n} stitches",
     'foot.by': 'Made by', 'foot.about': 'Data, automation and projects made with love.', 'foot.coffee': 'Buy me a coffee', 'foot.coffeeNote': 'This site is free. If it helped you, a coffee helps keep it running.',
     'meta.title': 'Cross stitch: picture to pattern',
     'meta.desc': 'Turns a picture into a cross stitch pattern with DMC colours, key, stitch count and skeins. Everything runs in your browser.',
@@ -104,6 +106,7 @@ const I18N = {
   },
 
   'es-ES': {
+    'adv.open': "Ajustes avanzados de color", 'adv.title': "Ajustes avanzados de color", 'adv.exact.t': "Usar exactamente el máximo en colores DMC", 'adv.exact.d': "A veces dos colores de la imagen corresponden al mismo hilo DMC y el patrón acaba con menos colores que el máximo. Con esta opción, la app busca otros colores hasta llegar al número elegido.", 'adv.notEnough': "Con estos ajustes, esta imagen solo permite {n} colores DMC distintos.", 'adv.min.t': "Mínimo de puntadas por color", 'adv.min.d': "Los colores con menos puntadas se quitan y sus puntadas pasan al color más cercano. 0 = sin mínimo.", 'adv.delta.t': "Diferencia mínima entre colores:", 'adv.delta.d': "Une colores DMC casi iguales (por ejemplo, dos verdes muy parecidos) y se queda con el más usado.", 'adv.listHint': "Toca un color para quitarlo o volver a ponerlo.", 'adv.count': "{n} colores en el patrón (máximo {k})", 'adv.stitches': "{n} puntadas", 'adv.reset': "Restaurar valores", 'adv.close': "Cerrar", 'leg.fewer': "menos de {n} puntadas",
     'foot.by': 'Creado por', 'foot.about': 'Datos, automatización y proyectos hechos con cariño.', 'foot.coffee': 'Invítame a un café', 'foot.coffeeNote': 'Esta web es gratuita. Si te ha ayudado, un cafecito ayuda a mantenerla.',
     'meta.title': 'Punto de cruz: de imagen a patrón',
     'meta.desc': 'Convierte una imagen en un patrón de punto de cruz con colores DMC, leyenda, recuento de puntadas y madejas. Todo funciona en el navegador.',
@@ -151,6 +154,7 @@ const I18N = {
   },
 
   'it-IT': {
+    'adv.open': "Impostazioni avanzate dei colori", 'adv.title': "Impostazioni avanzate dei colori", 'adv.exact.t': "Usa esattamente il massimo in colori DMC", 'adv.exact.d': "A volte due colori dell’immagine corrispondono allo stesso filo DMC e lo schema finisce con meno colori del massimo. Con questa opzione, l’app cerca altri colori fino a raggiungere il numero scelto.", 'adv.notEnough': "Con queste impostazioni, questa immagine consente solo {n} colori DMC diversi.", 'adv.min.t': "Numero minimo di punti per colore", 'adv.min.d': "I colori con meno punti vengono tolti e i loro punti passano al colore più vicino. 0 = nessun minimo.", 'adv.delta.t': "Differenza minima tra i colori:", 'adv.delta.d': "Unisce i colori DMC quasi uguali (per esempio, due verdi molto simili) e tiene quello più usato.", 'adv.listHint': "Tocca un colore per toglierlo o rimetterlo.", 'adv.count': "{n} colori nello schema (massimo {k})", 'adv.stitches': "{n} punti", 'adv.reset': "Ripristina predefiniti", 'adv.close': "Chiudi", 'leg.fewer': "meno di {n} punti",
     'foot.by': 'Creato da', 'foot.about': 'Dati, automazione e progetti fatti con amore.', 'foot.coffee': 'Offrimi un caffè', 'foot.coffeeNote': 'Il sito è gratuito. Se ti è stato utile, un caffè aiuta a tenerlo in vita.',
     'meta.title': 'Punto croce: da immagine a schema',
     'meta.desc': 'Trasforma un’immagine in uno schema a punto croce con colori DMC, legenda, conteggio dei punti e matasse. Funziona tutto nel browser.',
@@ -198,6 +202,7 @@ const I18N = {
   },
 
   'fr-FR': {
+    'adv.open': "Réglages avancés des couleurs", 'adv.title': "Réglages avancés des couleurs", 'adv.exact.t': "Utiliser exactement le maximum en couleurs DMC", 'adv.exact.d': "Parfois, deux couleurs de l’image correspondent au même fil DMC et la grille compte moins de couleurs que le maximum. Avec cette option, l’app cherche d’autres couleurs jusqu’à atteindre le nombre choisi.", 'adv.notEnough': "Avec ces réglages, cette image ne permet que {n} couleurs DMC différentes.", 'adv.min.t': "Nombre minimum de points par couleur", 'adv.min.d': "Les couleurs ayant moins de points sont retirées et leurs points passent à la couleur la plus proche. 0 = pas de minimum.", 'adv.delta.t': "Écart minimum entre les couleurs :", 'adv.delta.d': "Regroupe les couleurs DMC presque identiques (par exemple, deux verts très proches) et garde la plus utilisée.", 'adv.listHint': "Touchez une couleur pour la retirer ou la remettre.", 'adv.count': "{n} couleurs dans la grille (maximum {k})", 'adv.stitches': "{n} points", 'adv.reset': "Rétablir les réglages", 'adv.close': "Fermer", 'leg.fewer': "moins de {n} points",
     'foot.by': 'Créé par', 'foot.about': 'Données, automatisation et projets faits avec amour.', 'foot.coffee': 'Offrez-moi un café', 'foot.coffeeNote': 'Ce site est gratuit. S’il vous a aidé, un petit café aide à le faire vivre.',
     'meta.title': 'Point de croix : de l’image à la grille',
     'meta.desc': 'Transforme une image en grille de point de croix avec couleurs DMC, légende, nombre de points et échevettes. Tout fonctionne dans le navigateur.',
